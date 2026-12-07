@@ -1,0 +1,188 @@
+
+import { useState, useEffect } from "react";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+
+import { auth } from "./services/firebase";
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import Training from "./pages/Training";
+import WorkoutHistory from "./pages/WorkoutHistory";
+import DashboardStats from "./pages/DashboardStats";
+import TrainingCalendar from "./pages/TrainingCalendar";
+import TrainingPlan from "./pages/TrainingPlan";
+
+import {
+  Activity,
+  Target,
+  LogOut,
+  CalendarDays,
+  Dumbbell
+} from "lucide-react";
+
+import "./App.css";
+
+function App() {
+  const [usuario, setUsuario] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [mostrarCadastro, setMostrarCadastro] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUsuario(user);
+      setCarregando(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  if (carregando) {
+    return <div className="auth-container">Carregando...</div>;
+  }
+
+  if (!usuario) {
+    return (
+      <div className="auth-screen">
+        {mostrarCadastro ? <Register /> : <Login />}
+
+        <button
+          className="auth-switch"
+          onClick={() => setMostrarCadastro(!mostrarCadastro)}
+        >
+          {mostrarCadastro
+            ? "Já tenho conta - Entrar"
+            : "Criar minha conta"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app">
+
+      <header className="header">
+        <div className="brand">
+          <div className="brand-icon">
+            <Activity size={25} />
+          </div>
+
+          <div>
+            <h1>RUNTRACKER <span>5K</span></h1>
+            <p>Seu desempenho, sua evolução.</p>
+          </div>
+        </div>
+
+        <button
+          className="logout-button"
+          onClick={() => signOut(auth)}
+          title="Sair da conta"
+        >
+          <LogOut size={17} />
+          <span>Sair</span>
+        </button>
+      </header>
+
+      <main className="dashboard-content">
+
+        <div className="welcome-section">
+          <p>PAINEL DO CORREDOR</p>
+          <h2>Olá, {usuario.displayName || usuario.email?.split("@")[0]}!</h2>
+          <span>Acompanhe seus treinos e sua evolução.</span>
+        </div>
+
+        <section className="goal-card">
+          <div className="goal-label">
+            <Target size={18} />
+            META PRINCIPAL
+          </div>
+
+          <h2>19:59</h2>
+
+          <span className="goal-distance">5 KM • SUB-20</span>
+
+          <div className="goal-footer">
+            <span>Pace objetivo</span>
+            <strong>3:59 /km</strong>
+          </div>
+        </section>
+
+        <section className="training-days-card">
+          <div className="section-heading">
+            <Dumbbell size={20} />
+            <h2>Minha rotina de treinos</h2>
+          </div>
+
+          <div className="training-days-grid">
+            <div className="training-day">
+              <span>TERÇA-FEIRA</span>
+              <strong>Velocidade</strong>
+            </div>
+
+            <div className="training-day">
+              <span>QUINTA-FEIRA</span>
+              <strong>Ritmo / Limiar</strong>
+            </div>
+
+            <div className="training-day">
+              <span>DOMINGO</span>
+              <strong>Resistência</strong>
+            </div>
+          </div>
+        </section>
+
+        <section className="dashboard-section">
+          <div className="section-heading">
+            <Activity size={20} />
+            <h2>Minha evolução</h2>
+          </div>
+
+          <DashboardStats />
+        </section>
+
+        <section className="dashboard-section">
+  <div className="section-heading">
+    <Dumbbell size={20} />
+    <h2>Meu plano de treinamento</h2>
+  </div>
+
+  <TrainingPlan />
+</section>
+
+<section className="dashboard-section">
+  <div className="section-heading">
+    <CalendarDays size={20} />
+    <h2>Meu calendário</h2>
+  </div>
+
+  <TrainingCalendar />
+</section>
+
+        <section className="dashboard-section">
+          <div className="section-heading">
+            <Dumbbell size={20} />
+            <h2>Registrar atividade</h2>
+          </div>
+
+          <Training />
+        </section>
+
+        <section className="dashboard-section">
+          <div className="section-heading">
+            <Activity size={20} />
+            <h2>Histórico de treinos</h2>
+          </div>
+
+          <WorkoutHistory />
+        </section>
+
+      </main>
+
+      <footer className="app-footer">
+        RUNTRACKER 5K
+        <span>PERFORMANCE • EVOLUÇÃO • CONQUISTAS</span>
+      </footer>
+
+    </div>
+  );
+}
+
+export default App;

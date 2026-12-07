@@ -1,0 +1,508 @@
+
+import { useEffect, useState } from "react";
+import { auth, db } from "../services/firebase";
+
+import {
+  collection,
+  onSnapshot,
+  doc,
+  setDoc,
+  serverTimestamp
+} from "firebase/firestore";
+
+import {
+  Zap,
+  Gauge,
+  Route,
+  Target
+} from "lucide-react";
+
+const plano = [
+  {
+    semana: 1,
+    volume: "≈ 15 km",
+    treinos: [
+      {
+        dia: "Terça-feira",
+        tipo: "Tiros / VO₂",
+        icone: "velocidade",
+        titulo: "6 × 400 m",
+        detalhes: [
+          "Aquecimento: 10 min leve",
+          "6 × 400 m a 3:55–4:00/km",
+          "Recuperação: 200 m trote",
+          "Desaquecimento: 5 min"
+        ]
+      },
+      {
+        dia: "Quinta-feira",
+        tipo: "Ritmo / Específico",
+        icone: "ritmo",
+        titulo: "5 km contínuos",
+        detalhes: [
+          "5 km a 4:25–4:30/km",
+          "+ 4 strides de 100 m"
+        ]
+      },
+      {
+        dia: "Domingo",
+        tipo: "Longão",
+        icone: "resistencia",
+        titulo: "12 km leve",
+        detalhes: ["Ritmo: 5:30–6:30/km"]
+      }
+    ]
+  },
+  {
+    semana: 2,
+    volume: "≈ 17 km",
+    treinos: [
+      {
+        dia: "Terça-feira",
+        tipo: "Tiros / VO₂",
+        icone: "velocidade",
+        titulo: "5 × 800 m",
+        detalhes: [
+          "Aquecimento: 10 min leve",
+          "5 × 800 m a 4:00/km",
+          "Recuperação: 400 m trote",
+          "Desaquecimento: 5 min"
+        ]
+      },
+      {
+        dia: "Quinta-feira",
+        tipo: "Ritmo / Específico",
+        icone: "ritmo",
+        titulo: "6 km contínuos",
+        detalhes: [
+          "6 km a 4:20–4:25/km",
+          "+ 4 strides de 100 m"
+        ]
+      },
+      {
+        dia: "Domingo",
+        tipo: "Longão",
+        icone: "resistencia",
+        titulo: "12 km leve",
+        detalhes: ["Ritmo: 5:30–6:30/km"]
+      }
+    ]
+  },
+  {
+    semana: 3,
+    volume: "≈ 18 km",
+    treinos: [
+      {
+        dia: "Terça-feira",
+        tipo: "Tiros / VO₂",
+        icone: "velocidade",
+        titulo: "8 × 400 m",
+        detalhes: [
+          "Aquecimento: 10 min leve",
+          "8 × 400 m a 3:50–3:55/km",
+          "Recuperação: 200 m trote",
+          "Desaquecimento: 5 min"
+        ]
+      },
+      {
+        dia: "Quinta-feira",
+        tipo: "Ritmo / Específico",
+        icone: "ritmo",
+        titulo: "6 km contínuos",
+        detalhes: [
+          "6 km a 4:15–4:20/km",
+          "+ 4 strides"
+        ]
+      },
+      {
+        dia: "Domingo",
+        tipo: "Longão",
+        icone: "resistencia",
+        titulo: "12 km leve",
+        detalhes: ["Ritmo: 5:30–6:30/km"]
+      }
+    ]
+  },
+  {
+    semana: 4,
+    volume: "≈ 19 km",
+    treinos: [
+      {
+        dia: "Terça-feira",
+        tipo: "Tiros / VO₂",
+        icone: "velocidade",
+        titulo: "4 × 1.000 m",
+        detalhes: [
+          "Aquecimento: 10 min leve",
+          "4 × 1.000 m a 4:00/km",
+          "Recuperação: 400 m trote",
+          "Desaquecimento: 5 min"
+        ]
+      },
+      {
+        dia: "Quinta-feira",
+        tipo: "Ritmo / Específico",
+        icone: "ritmo",
+        titulo: "7 km contínuos",
+        detalhes: [
+          "7 km a 4:15/km",
+          "Ritmo forte e constante"
+        ]
+      },
+      {
+        dia: "Domingo",
+        tipo: "Longão",
+        icone: "resistencia",
+        titulo: "12 km leve",
+        detalhes: ["Ritmo: 5:30–6:30/km"]
+      }
+    ]
+  },
+  {
+    semana: 5,
+    volume: "≈ 20 km",
+    treinos: [
+      {
+        dia: "Terça-feira",
+        tipo: "Tiros / VO₂",
+        icone: "velocidade",
+        titulo: "10 × 400 m",
+        detalhes: [
+          "Aquecimento: 10 min leve",
+          "10 × 400 m a 3:50/km",
+          "Recuperação: 200 m trote",
+          "Desaquecimento: 5 min"
+        ]
+      },
+      {
+        dia: "Quinta-feira",
+        tipo: "Ritmo / Específico",
+        icone: "ritmo",
+        titulo: "6 km contínuos",
+        detalhes: [
+          "6 km a 4:10–4:15/km",
+          "+ 4 strides"
+        ]
+      },
+      {
+        dia: "Domingo",
+        tipo: "Longão",
+        icone: "resistencia",
+        titulo: "12 km leve",
+        detalhes: ["Ritmo: 5:30–6:30/km"]
+      }
+    ]
+  },
+  {
+    semana: 6,
+    volume: "≈ 22 km",
+    treinos: [
+      {
+        dia: "Terça-feira",
+        tipo: "Tiros / VO₂",
+        icone: "velocidade",
+        titulo: "3 × 1.200 m",
+        detalhes: [
+          "Aquecimento: 10 min leve",
+          "3 × 1.200 m a 4:00/km",
+          "Recuperação: 400 m trote",
+          "Desaquecimento: 5 min"
+        ]
+      },
+      {
+        dia: "Quinta-feira",
+        tipo: "Ritmo / Específico",
+        icone: "ritmo",
+        titulo: "5 km contínuos",
+        detalhes: [
+          "5 km a 4:08–4:12/km",
+          "+ 4 strides"
+        ]
+      },
+      {
+        dia: "Domingo",
+        tipo: "Longão",
+        icone: "resistencia",
+        titulo: "12 km leve",
+        detalhes: ["Ritmo: 5:30–6:30/km"]
+      }
+    ]
+  },
+  {
+    semana: 7,
+    volume: "≈ 24 km",
+    treinos: [
+      {
+        dia: "Terça-feira",
+        tipo: "Tiros / VO₂",
+        icone: "velocidade",
+        titulo: "6 × 800 m",
+        detalhes: [
+          "Aquecimento: 10 min leve",
+          "6 × 800 m a 3:55–4:00/km",
+          "Recuperação: 400 m trote",
+          "Desaquecimento: 5 min"
+        ]
+      },
+      {
+        dia: "Quinta-feira",
+        tipo: "Ritmo de prova",
+        icone: "ritmo",
+        titulo: "5 km contínuos",
+        detalhes: [
+          "5 km a 4:05/km",
+          "+ 4 strides"
+        ]
+      },
+      {
+        dia: "Domingo",
+        tipo: "Longão",
+        icone: "resistencia",
+        titulo: "12 km leve",
+        detalhes: ["Ritmo: 5:30–6:30/km"]
+      }
+    ]
+  },
+  {
+    semana: 8,
+    volume: "≈ 19 km",
+    treinos: [
+      {
+        dia: "Terça-feira",
+        tipo: "Método norueguês",
+        icone: "velocidade",
+        titulo: "4 × 4 minutos forte",
+        detalhes: [
+          "Aquecimento: 15 min leve",
+          "4 × 4 min forte",
+          "Recuperação: 3 min trote",
+          "Desaquecimento: 10 min"
+        ]
+      },
+      {
+        dia: "Quinta-feira",
+        tipo: "Ritmo leve",
+        icone: "ritmo",
+        titulo: "4 km leves",
+        detalhes: [
+          "4 km a 5:10–5:30/km",
+          "+ 3 strides"
+        ]
+      },
+      {
+        dia: "Domingo",
+        tipo: "Longão",
+        icone: "resistencia",
+        titulo: "12 km leve",
+        detalhes: ["Ritmo: 5:30–6:30/km"]
+      }
+    ]
+  }
+];
+
+function TrainingPlan() {
+  const [semanaAtual, setSemanaAtual] = useState(1);
+  const [concluidos, setConcluidos] = useState({});
+const [salvando, setSalvando] = useState(null);
+
+useEffect(() => {
+  const usuario = auth.currentUser;
+
+  if (!usuario) return;
+
+  const referencia = collection(
+    db,
+    "users",
+    usuario.uid,
+    "planosConcluidos"
+  );
+
+  const cancelar = onSnapshot(
+    referencia,
+    (snapshot) => {
+      const dados = {};
+
+      snapshot.docs.forEach((item) => {
+        dados[item.id] = item.data().concluido;
+      });
+
+      setConcluidos(dados);
+    },
+    (erro) => {
+      console.error("Erro ao carregar progresso:", erro);
+    }
+  );
+
+  return () => cancelar();
+}, []);
+
+const alternarConclusao = async (treino, index) => {
+  const usuario = auth.currentUser;
+
+  if (!usuario) return;
+
+  const id = `semana-${semanaAtual}-treino-${index + 1}`;
+  const concluido = !concluidos[id];
+
+  try {
+    setSalvando(id);
+
+    const referencia = doc(
+      db,
+      "users",
+      usuario.uid,
+      "planosConcluidos",
+      id
+    );
+
+    await setDoc(referencia, {
+      semana: semanaAtual,
+      dia: treino.dia,
+      tipo: treino.tipo,
+      titulo: treino.titulo,
+      concluido,
+      atualizadoEm: serverTimestamp()
+    });
+
+  } catch (erro) {
+    console.error("Erro ao salvar conclusão:", erro);
+    alert("Não foi possível salvar o progresso.");
+  } finally {
+    setSalvando(null);
+  }
+};
+
+
+  const semana = plano.find(
+    item => item.semana === semanaAtual
+  );
+  const totalConcluidos = Object.values(concluidos)
+  .filter(Boolean).length;
+
+const concluidosSemana = semana.treinos.filter(
+  (_, index) =>
+    concluidos[`semana-${semanaAtual}-treino-${index + 1}`]
+).length;
+
+const progressoGeral = Math.round(
+  (totalConcluidos / 24) * 100
+);
+
+const progressoSemana = Math.round(
+  (concluidosSemana / 3) * 100
+);
+
+  const icones = {
+    velocidade: <Zap size={22} />,
+    ritmo: <Gauge size={22} />,
+    resistencia: <Route size={22} />
+  };
+
+  return (
+    <section className="plan-container">
+      <div className="plan-title">
+        <div>
+          <span>PLANEJAMENTO DE CORRIDA</span>
+          <h2>Plano de 8 semanas</h2>
+          <p>3 treinos por semana • Terça, quinta e domingo</p>
+        </div>
+        <Target size={30} />
+      </div>
+
+      <div className="plan-week-selector">
+        {plano.map(item => (
+          <button
+            key={item.semana}
+            className={semanaAtual === item.semana ? "active" : ""}
+            onClick={() => setSemanaAtual(item.semana)}
+          >
+            {item.semana}
+          </button>
+        ))}
+      </div>
+
+      <div className="plan-week-info">
+        <strong>Semana {semana.semana}</strong>
+        <span>Volume aproximado: {semana.volume}</span>
+      </div>
+      <div className="progress-dashboard">
+
+  <div className="progress-card">
+    <div className="progress-card-header">
+      <strong>Progresso da semana {semanaAtual}</strong>
+      <span>{concluidosSemana}/3 treinos</span>
+    </div>
+
+    <div className="progress-bar">
+      <div
+        className="progress-fill"
+        style={{ width: `${progressoSemana}%` }}
+      />
+    </div>
+
+    <small>{progressoSemana}% concluído</small>
+  </div>
+
+  <div className="progress-card">
+    <div className="progress-card-header">
+      <strong>Progresso geral</strong>
+      <span>{totalConcluidos}/24 treinos</span>
+    </div>
+
+    <div className="progress-bar">
+      <div
+        className="progress-fill"
+        style={{ width: `${progressoGeral}%` }}
+      />
+    </div>
+
+    <small>{progressoGeral}% do plano concluído</small>
+  </div>
+
+</div>
+
+      <div className="plan-workouts">
+        {semana.treinos.map((treino, index) => (
+          <article className="plan-workout" key={index}>
+            <div className="plan-workout-top">
+              <div className="plan-icon">
+                {icones[treino.icone]}
+              </div>
+              <span>{treino.dia}</span>
+            </div>
+
+            <span className="plan-type">{treino.tipo}</span>
+
+            <h3>{treino.titulo}</h3>
+
+            <ul>
+              {treino.detalhes.map((detalhe, i) => (
+                <li key={i}>{detalhe}</li>
+              ))}
+            </ul>
+            {(() => {
+  const id = `semana-${semanaAtual}-treino-${index + 1}`;
+  const concluido = !!concluidos[id];
+
+  return (
+    <button
+      className={`complete-workout-button ${concluido ? "completed" : ""}`}
+      onClick={() => alternarConclusao(treino, index)}
+      disabled={salvando === id}
+    >
+      {salvando === id
+        ? "Salvando..."
+        : concluido
+          ? "✓ Treino concluído"
+          : "Marcar como concluído"}
+    </button>
+  );
+})()}
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default TrainingPlan;
