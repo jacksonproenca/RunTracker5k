@@ -42,17 +42,19 @@ function App() {
   if (!usuario) {
     return (
       <div className="auth-screen">
-        {mostrarCadastro ? <Register /> : <Login />}
+  <div className="auth-content">
+    {mostrarCadastro ? <Register /> : <Login />}
 
-        <button
-          className="auth-switch"
-          onClick={() => setMostrarCadastro(!mostrarCadastro)}
-        >
-          {mostrarCadastro
-            ? "Já tenho conta - Entrar"
-            : "Criar minha conta"}
-        </button>
-      </div>
+    <button
+      className="auth-switch"
+      onClick={() => setMostrarCadastro(!mostrarCadastro)}
+    >
+      {mostrarCadastro
+        ? "Já tenho conta - Entrar"
+        : "Criar minha conta"}
+    </button>
+  </div>
+</div>
     );
   }
 
@@ -139,22 +141,22 @@ function App() {
         </section>
 
         <section className="dashboard-section">
-  <div className="section-heading">
-    <Dumbbell size={20} />
-    <h2>Meu plano de treinamento</h2>
-  </div>
+          <div className="section-heading">
+            <Dumbbell size={20} />
+            <h2>Meu plano de treinamento</h2>
+          </div>
 
-  <TrainingPlan />
-</section>
+          <TrainingPlan />
+        </section>
 
-<section className="dashboard-section">
-  <div className="section-heading">
-    <CalendarDays size={20} />
-    <h2>Meu calendário</h2>
-  </div>
+        <section className="dashboard-section">
+          <div className="section-heading">
+            <CalendarDays size={20} />
+            <h2>Meu calendário</h2>
+          </div>
 
-  <TrainingCalendar />
-</section>
+          <TrainingCalendar />
+        </section>
 
         <section className="dashboard-section">
           <div className="section-heading">

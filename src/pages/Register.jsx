@@ -4,25 +4,24 @@ import {
   createUserWithEmailAndPassword,
   updateProfile
 } from "firebase/auth";
-
 import {
   doc,
   setDoc,
   serverTimestamp
 } from "firebase/firestore";
-
+import { Eye, EyeOff } from "lucide-react";
 import { auth, db } from "../services/firebase";
 
 function Register() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
 
   async function cadastrar(e) {
     e.preventDefault();
-
     setErro("");
 
     if (senha.length < 6) {
@@ -33,7 +32,6 @@ function Register() {
     try {
       setCarregando(true);
 
-      // Cria a conta no Firebase Authentication
       const resultado = await createUserWithEmailAndPassword(
         auth,
         email,
@@ -42,14 +40,12 @@ function Register() {
 
       const usuario = resultado.user;
 
-      // Salva o nome no perfil de autenticação
       await updateProfile(usuario, {
         displayName: nome
       });
 
-      // Cria o perfil do usuário no Firestore
       await setDoc(doc(db, "users", usuario.uid), {
-        nome: nome,
+        nome,
         email: usuario.email,
         meta: "19:59",
         criadoEm: serverTimestamp()
@@ -67,7 +63,6 @@ function Register() {
       } else {
         setErro("Não foi possível criar sua conta. Tente novamente.");
       }
-
     } finally {
       setCarregando(false);
     }
@@ -97,21 +92,33 @@ function Register() {
           <label>E-mail</label>
           <input
             type="email"
-            placeholder="seuemail@email.com"
+            placeholder="Seu e-mail"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
 
           <label>Senha</label>
-          <input
-            type="password"
-            placeholder="Mínimo de 6 caracteres"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            minLength={6}
-            required
-          />
+
+          <div className="password-field">
+            <input
+              type={mostrarSenha ? "text" : "password"}
+              placeholder="Mínimo de 6 caracteres"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              minLength={6}
+              required
+            />
+
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setMostrarSenha(!mostrarSenha)}
+              aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+            >
+              {mostrarSenha ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
 
           {erro && (
             <p className="auth-error">{erro}</p>

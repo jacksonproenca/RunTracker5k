@@ -1,11 +1,13 @@
 
 import { useState } from "react";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import { Eye, EyeOff } from "lucide-react";
 import { auth } from "../services/firebase";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
 
@@ -16,13 +18,7 @@ function Login() {
     try {
       setCarregando(true);
 
-      await signInWithEmailAndPassword(
-        auth,
-        email,
-        senha
-      );
-
-      alert("Login realizado com sucesso!");
+      await signInWithEmailAndPassword(auth, email, senha);
 
     } catch (error) {
       console.error(error);
@@ -43,8 +39,8 @@ function Login() {
         </p>
 
         <form onSubmit={entrar}>
-
           <label>E-mail</label>
+
           <input
             type="email"
             placeholder="Seu e-mail"
@@ -54,13 +50,25 @@ function Login() {
           />
 
           <label>Senha</label>
-          <input
-            type="password"
-            placeholder="Sua senha"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            required
-          />
+
+          <div className="password-field">
+            <input
+              type={mostrarSenha ? "text" : "password"}
+              placeholder="Sua senha"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              required
+            />
+
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setMostrarSenha(!mostrarSenha)}
+              aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+            >
+              {mostrarSenha ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
 
           {erro && (
             <p className="auth-error">{erro}</p>
@@ -69,7 +77,6 @@ function Login() {
           <button type="submit" disabled={carregando}>
             {carregando ? "ENTRANDO..." : "ENTRAR"}
           </button>
-
         </form>
 
         <p className="auth-footer">
