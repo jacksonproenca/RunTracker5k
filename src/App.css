@@ -1881,3 +1881,108 @@ body {
 .password-toggle:hover {
   color: #ff7817 !important;
 }
+
+/* Ajuste de fonte da tela de login e cadastro */
+
+.auth-card h1 {
+  font-size: 28px !important;
+}
+
+.auth-card .auth-subtitle {
+  font-size: 15px !important;
+}
+
+.auth-card label {
+  font-size: 14px !important;
+}
+
+.auth-card input {
+  font-size: 15px !important;
+  min-height: 46px;
+}
+
+.auth-card button {
+  font-size: 15px !important;
+  min-height: 46px;
+}
+
+.auth-card .forgot-password {
+  font-size: 14px !important;
+  min-height: 40px;
+}
+
+.auth-card .auth-footer {
+  font-size: 13px !important;
+}
+
+.auth-switch {
+  font-size: 15px !important;
+  min-height: 46px;
+}
+
+/* Ajuste de fonte da tela de login e cadastro */
+
+.auth-card h1 {
+  font-size: 28px !important;
+}
+
+.auth-card .auth-subtitle {
+  font-size: 15px !important;
+}
+
+.auth-card label {
+  font-size: 14px !important;
+}
+
+.auth-card input {
+  font-size: 15px !important;
+  min-height: 46px;
+}
+
+.auth-card button {
+  font-size: 15px !important;
+  min-height: 46px;
+}
+
+.auth-card .forgot-password {
+  font-size: 14px !important;
+  min-height: 40px;
+}
+
+.auth-card .auth-footer {
+  font-size: 13px !important;
+}
+
+.auth-switch {
+  font-size: 15px !important;
+  min-height: 46px;
+}
+
+@media (max-width: 600px) {
+  .auth-screen {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .auth-content {
+    gap: 8px;
+  }
+
+  .auth-card {
+    padding: 18px !important;
+  }
+
+  .auth-card h1 {
+    margin-bottom: 12px !important;
+  }
+
+  .auth-card form {
+    gap: 8px;
+  }
+
+  .auth-card .auth-footer {
+    margin-top: 8px;
+  }
+}

@@ -42,19 +42,19 @@ function App() {
   if (!usuario) {
     return (
       <div className="auth-screen">
-  <div className="auth-content">
-    {mostrarCadastro ? <Register /> : <Login />}
+        <div className="auth-content">
+          {mostrarCadastro ? <Register /> : <Login />}
 
-    <button
-      className="auth-switch"
-      onClick={() => setMostrarCadastro(!mostrarCadastro)}
-    >
-      {mostrarCadastro
-        ? "Já tenho conta - Entrar"
-        : "Criar minha conta"}
-    </button>
-  </div>
-</div>
+          <button
+            className="auth-switch"
+            onClick={() => setMostrarCadastro(!mostrarCadastro)}
+          >
+            {mostrarCadastro
+              ? "Já tenho conta - Entrar"
+              : "Criar minha conta"}
+          </button>
+        </div>
+      </div>
     );
   }
 

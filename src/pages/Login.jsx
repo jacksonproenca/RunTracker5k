@@ -1,91 +1,114 @@
 
 import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import {
+    signInWithEmailAndPassword,
+    sendPasswordResetEmail
+} from "firebase/auth";
 import { Eye, EyeOff } from "lucide-react";
 import { auth } from "../services/firebase";
 
 function Login() {
-  const [email, setEmail] = useState("");
-  const [senha, setSenha] = useState("");
-  const [mostrarSenha, setMostrarSenha] = useState(false);
-  const [erro, setErro] = useState("");
-  const [carregando, setCarregando] = useState(false);
+    const [email, setEmail] = useState("");
+    const [senha, setSenha] = useState("");
+    const [mostrarSenha, setMostrarSenha] = useState(false);
+    const [erro, setErro] = useState("");
+    const [carregando, setCarregando] = useState(false);
 
-  async function entrar(e) {
-    e.preventDefault();
-    setErro("");
+    async function entrar(e) {
+        e.preventDefault();
+        setErro("");
 
-    try {
-      setCarregando(true);
-
-      await signInWithEmailAndPassword(auth, email, senha);
-
-    } catch (error) {
-      console.error(error);
-      setErro("E-mail ou senha incorretos.");
-    } finally {
-      setCarregando(false);
+        try {
+            setCarregando(true);
+            await signInWithEmailAndPassword(auth, email, senha);
+        } catch (error) {
+            console.error(error);
+            setErro("E-mail ou senha incorretos.");
+        } finally {
+            setCarregando(false);
+        }
     }
-  }
 
-  return (
-    <div className="auth-container">
-      <div className="auth-card">
+    async function recuperarSenha() {
+        if (!email) {
+            setErro("Digite seu e-mail para recuperar a senha.");
+            return;
+        }
 
-        <h1>RUNTRACKER <span>5K</span></h1>
+        try {
+            setErro("");
+            await sendPasswordResetEmail(auth, email);
+            alert("Enviamos um link de recuperação para seu e-mail!");
+        } catch (error) {
+            console.error(error);
+            setErro("Não foi possível enviar o e-mail. Confira o endereço informado.");
+        }
+    }
 
-        <p className="auth-subtitle">
-          Bem-vindo de volta!
-        </p>
+    return (
+        <div className="auth-container">
+            <div className="auth-card">
+                <h1>RUNTRACKER <span>5K</span></h1>
 
-        <form onSubmit={entrar}>
-          <label>E-mail</label>
+                <p className="auth-subtitle">
 
-          <input
-            type="email"
-            placeholder="Seu e-mail"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+                </p>
 
-          <label>Senha</label>
+                <form onSubmit={entrar}>
+                    <label>E-mail</label>
 
-          <div className="password-field">
-            <input
-              type={mostrarSenha ? "text" : "password"}
-              placeholder="Sua senha"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              required
-            />
+                    <input
+                        type="email"
+                        placeholder="Seu e-mail"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                    />
 
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setMostrarSenha(!mostrarSenha)}
-              aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
-            >
-              {mostrarSenha ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
-          </div>
+                    <label>Senha</label>
 
-          {erro && (
-            <p className="auth-error">{erro}</p>
-          )}
+                    <div className="password-field">
+                        <input
+                            type={mostrarSenha ? "text" : "password"}
+                            placeholder="Sua senha"
+                            value={senha}
+                            onChange={(e) => setSenha(e.target.value)}
+                            required
+                        />
 
-          <button type="submit" disabled={carregando}>
-            {carregando ? "ENTRANDO..." : "ENTRAR"}
-          </button>
-        </form>
+                        <button
+                            type="button"
+                            className="password-toggle"
+                            onClick={() => setMostrarSenha(!mostrarSenha)}
+                            aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+                        >
+                            {mostrarSenha ? <EyeOff size={20} /> : <Eye size={20} />}
+                        </button>
+                    </div>
 
-        <p className="auth-footer">
-          Sua evolução continua aqui!
-        </p>
+                    <button
+                        type="button"
+                        className="forgot-password"
+                        onClick={recuperarSenha}
+                    >
+                        Esqueci minha senha
+                    </button>
 
-      </div>
-    </div>
-  );
+                    {erro && (
+                        <p className="auth-error">{erro}</p>
+                    )}
+
+                    <button type="submit" disabled={carregando}>
+                        {carregando ? "ENTRANDO..." : "ENTRAR"}
+                    </button>
+                </form>
+
+                <p className="auth-footer">
+
+                </p>
+            </div>
+        </div>
+    );
 }
 
 export default Login;
