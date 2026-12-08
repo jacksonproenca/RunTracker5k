@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { updateProfile } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { UserRound, Camera, Save, Activity, CircleCheck, Unplug, Watch } from "lucide-react";
+import { UserRound, Camera, Save, CircleCheck, Unplug, Watch } from "lucide-react";
 import { auth, db } from "../services/firebase";
 import {
   obterStatusStrava,
@@ -391,15 +391,25 @@ function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
               Conecte sua conta para importar suas corridas automaticamente.
             </p>
 
+            {/* Botão oficial da Strava (regras de marca: não pode ser alterado) */}
             <button
               type="button"
-              className="strava-button"
+              className="strava-connect-oficial"
               onClick={conectarStrava}
               disabled={acaoStrava !== ""}
+              aria-label="Connect with Strava"
             >
-              <Activity size={18} />
-              {acaoStrava === "conectando" ? "CONECTANDO..." : "CONECTAR STRAVA"}
+              <img
+                src="/strava/btn_strava_connect_with_orange.svg"
+                alt="Connect with Strava"
+                width="237"
+                height="48"
+              />
             </button>
+
+            {acaoStrava === "conectando" && (
+              <p className="strava-status">Abrindo o Strava...</p>
+            )}
           </>
         )}
 

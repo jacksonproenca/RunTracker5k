@@ -9,8 +9,11 @@ import {
   resumoDaAtividade,
   detalhesDaAtividade,
 } from "../_lib/stravaCorridas.js";
+import { garantirAssinatura } from "../_lib/stravaWebhook.js";
 
-const INTERVALO_SINCRONIZACAO_MS = 10 * 60 * 1000;   // busca novidades no máximo a cada 10 min
+// As corridas novas chegam pelo webhook (api/strava/webhook.js); esta busca
+// periódica é só uma rede de segurança, caso algum aviso da Strava se perca.
+const INTERVALO_SINCRONIZACAO_MS = 6 * 60 * 60 * 1000; // a cada 6 horas
 const INTERVALO_COM_PENDENTES_MS = 2 * 60 * 1000;    // ...ou a cada 2 min enquanto importa detalhes
 const MARGEM_REIMPORTACAO_S = 7 * 24 * 60 * 60;       // relê a última semana (corridas enviadas com atraso)
 const POR_PAGINA = 200;
@@ -115,6 +118,9 @@ export default async function handler(req, res) {
       !tokens.ultimaSincronizacao || Date.now() - tokens.ultimaSincronizacao > intervalo;
 
     if (precisaSincronizar) {
+      // Na primeira vez, registra o webhook da Strava (corridas novas na hora)
+      await garantirAssinatura();
+
       try {
         await importarNovas(ref, corridasRef, tokens);
         corridas = await lerCorridas(corridasRef);

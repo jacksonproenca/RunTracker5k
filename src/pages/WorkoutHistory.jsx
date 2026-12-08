@@ -147,6 +147,16 @@ function DetalhesCorrida({ id }) {
         </table>
       )}
 
+      {/* Link para a atividade original (texto exigido pelas regras da Strava) */}
+      <a
+        className="view-on-strava"
+        href={`https://www.strava.com/activities/${id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View on Strava
+      </a>
+
     </div>
   );
 }

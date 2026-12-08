@@ -2644,3 +2644,49 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   border-color: rgba(255, 120, 31, 0.55);
   color: var(--rt-orange-light);
 }
+
+/* ===== Link "View on Strava" (regras de marca da Strava) ===== */
+.view-on-strava {
+  display: inline-block;
+  margin-top: 14px;
+  color: #fc5200;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.view-on-strava:hover {
+  color: #ff6a26;
+}
+
+/* ===== Botão oficial "Connect with Strava" ===== */
+.strava-connect-oficial {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+
+.strava-connect-oficial:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.strava-connect-oficial:focus-visible {
+  outline: 2px solid var(--rt-orange-light);
+  outline-offset: 3px;
+}
+
+.strava-connect-oficial:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.strava-connect-oficial img {
+  display: block;
+  height: 48px;
+  width: auto;
+}
