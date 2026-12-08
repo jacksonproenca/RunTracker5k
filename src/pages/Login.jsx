@@ -6,6 +6,8 @@ import {
 } from "firebase/auth";
 import { Eye, EyeOff } from "lucide-react";
 import { auth } from "../services/firebase";
+import { entrarComGoogle, mensagemErroGoogle } from "../services/loginGoogle";
+import GoogleButton from "../components/GoogleButton";
 
 function Login() {
     const [email, setEmail] = useState("");
@@ -24,6 +26,20 @@ function Login() {
         } catch (error) {
             console.error(error);
             setErro("E-mail ou senha incorretos.");
+        } finally {
+            setCarregando(false);
+        }
+    }
+
+    async function entrarGoogle() {
+        setErro("");
+
+        try {
+            setCarregando(true);
+            await entrarComGoogle();
+        } catch (error) {
+            console.error(error);
+            setErro(mensagemErroGoogle(error));
         } finally {
             setCarregando(false);
         }
@@ -102,6 +118,12 @@ function Login() {
                         {carregando ? "ENTRANDO..." : "ENTRAR"}
                     </button>
                 </form>
+
+                <div className="auth-divider">
+                    <span>ou</span>
+                </div>
+
+                <GoogleButton onClick={entrarGoogle} disabled={carregando} />
 
                 <p className="auth-footer">
 
