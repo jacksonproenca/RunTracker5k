@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 
-import { auth } from "./services/firebase";
+import { auth } from "..//services/firebase";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";

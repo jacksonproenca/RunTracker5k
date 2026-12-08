@@ -1,8 +1,7 @@
-
 import { useState, useEffect } from "react";
 import { updateProfile } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { UserRound, Camera, Save } from "lucide-react";
+import { UserRound, Camera, Save, Activity } from "lucide-react";
 import { auth, db } from "../services/firebase";
 
 const CLOUD_NAME = "jzoq0r9b";
@@ -14,6 +13,7 @@ function Profile({ usuario, onClose, onProfileSaved }) {
   const [meta, setMeta] = useState("19:59");
   const [melhorTempo, setMelhorTempo] = useState("");
   const [carregando, setCarregando] = useState(true);
+  const [conectandoStrava, setConectandoStrava] = useState(false);
   const [mensagem, setMensagem] = useState("");
 
   useEffect(() => {
@@ -149,6 +149,41 @@ function Profile({ usuario, onClose, onProfileSaved }) {
     }
   }
 
+  async function conectarStrava() {
+    const user = auth.currentUser;
+
+    if (!user) {
+      setMensagem("Faça login primeiro.");
+      return;
+    }
+
+    try {
+      setConectandoStrava(true);
+      setMensagem("");
+
+      const token = await user.getIdToken();
+
+      const resposta = await fetch("/api/strava/connect", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(dados.error || "Erro ao conectar com o Strava.");
+      }
+
+      // Leva o usuário para a página de autorização do Strava
+      window.location.href = dados.url;
+
+    } catch (error) {
+      console.error("Erro ao conectar Strava:", error);
+      setMensagem(error.message || "Não foi possível conectar com o Strava.");
+      setConectandoStrava(false);
+    }
+  }
+
   if (carregando) {
     return (
       <div className="profile-card">
@@ -222,6 +257,15 @@ function Profile({ usuario, onClose, onProfileSaved }) {
         </button>
 
       </form>
+
+      <button
+        type="button"
+        onClick={conectarStrava}
+        disabled={conectandoStrava}
+      >
+        <Activity size={18} />
+        {conectandoStrava ? "CONECTANDO..." : "CONECTAR STRAVA"}
+      </button>
 
       {mensagem && <p>{mensagem}</p>}
 
