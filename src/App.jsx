@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 
 import { auth } from "./services/firebase";
@@ -24,23 +24,54 @@ import {
 
 import "./App.css";
 
+// Lê (e tira da barra de endereço) o ?strava=... que o servidor manda
+// quando o usuário volta da tela de autorização do Strava
+function lerRetornoStrava() {
+  const parametros = new URLSearchParams(window.location.search);
+  const valor = parametros.get("strava");
+
+  if (valor) {
+    parametros.delete("strava");
+    const resto = parametros.toString();
+    window.history.replaceState(
+      {},
+      "",
+      window.location.pathname + (resto ? `?${resto}` : "") + window.location.hash
+    );
+  }
+
+  return valor || "";
+}
+
+const RETORNO_STRAVA_INICIAL = lerRetornoStrava();
+
 function App() {
   const [usuario, setUsuario] = useState(null);
   const [fotoPerfil, setFotoPerfil] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [mostrarCadastro, setMostrarCadastro] = useState(false);
   const [mostrarPerfil, setMostrarPerfil] = useState(false);
+  const [retornoStrava, setRetornoStrava] = useState(RETORNO_STRAVA_INICIAL);
+
+  // Abre o perfil uma vez, logo após voltar do Strava, para mostrar o resultado
+  const abrirPerfilAoEntrar = useRef(Boolean(RETORNO_STRAVA_INICIAL));
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUsuario(user);
       setFotoPerfil(user?.photoURL || "");
-      setMostrarPerfil(false);
+      setMostrarPerfil(Boolean(user) && abrirPerfilAoEntrar.current);
+      if (user) abrirPerfilAoEntrar.current = false;
       setCarregando(false);
     });
 
     return () => unsubscribe();
   }, []);
+
+  function fecharPerfil() {
+    setMostrarPerfil(false);
+    setRetornoStrava("");
+  }
 
   async function atualizarUsuario() {
     if (!auth.currentUser) return;
@@ -101,7 +132,7 @@ function App() {
 
           <button
             className="profile-button"
-            onClick={() => setMostrarPerfil(!mostrarPerfil)}
+            onClick={() => (mostrarPerfil ? fecharPerfil() : setMostrarPerfil(true))}
           >
             {fotoPerfil ? (
               <img
@@ -134,8 +165,9 @@ function App() {
       {mostrarPerfil && (
         <Profile
           usuario={usuario}
-          onClose={() => setMostrarPerfil(false)}
+          onClose={fecharPerfil}
           onProfileSaved={atualizarUsuario}
+          retornoStrava={retornoStrava}
         />
       )}
 

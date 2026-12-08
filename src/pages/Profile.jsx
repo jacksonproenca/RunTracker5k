@@ -1,20 +1,40 @@
 import { useState, useEffect } from "react";
 import { updateProfile } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { UserRound, Camera, Save, Activity } from "lucide-react";
+import { UserRound, Camera, Save, Activity, CircleCheck, Unplug } from "lucide-react";
 import { auth, db } from "../services/firebase";
+import {
+  obterStatusStrava,
+  iniciarConexaoStrava,
+  desconectarStrava
+} from "../services/strava";
 
 const CLOUD_NAME = "jzoq0r9b";
 const UPLOAD_PRESET = "runtracker_profiles";
 
-function Profile({ usuario, onClose, onProfileSaved }) {
+// Mensagens para quando o app volta da tela de autorização do Strava
+const MENSAGENS_RETORNO_STRAVA = {
+  conectado: "Strava conectado com sucesso! Suas corridas já aparecem no histórico.",
+  negado: "Você cancelou a conexão com o Strava.",
+  permissao: "Para importar suas corridas, marque a permissão de ver atividades no Strava.",
+  expirado: "A autorização demorou demais. Tente conectar novamente.",
+  erro: "Não foi possível conectar com o Strava. Tente novamente."
+};
+
+function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
   const [nome, setNome] = useState(usuario.displayName || "");
   const [foto, setFoto] = useState("");
   const [meta, setMeta] = useState("19:59");
   const [melhorTempo, setMelhorTempo] = useState("");
   const [carregando, setCarregando] = useState(true);
-  const [conectandoStrava, setConectandoStrava] = useState(false);
   const [mensagem, setMensagem] = useState("");
+
+  // null = verificando | { conectado, atletaNome }
+  const [statusStrava, setStatusStrava] = useState(null);
+  const [acaoStrava, setAcaoStrava] = useState(""); // "" | "conectando" | "desconectando"
+  const [mensagemStrava, setMensagemStrava] = useState(
+    MENSAGENS_RETORNO_STRAVA[retornoStrava] || ""
+  );
 
   useEffect(() => {
     async function carregarPerfil() {
@@ -41,6 +61,20 @@ function Profile({ usuario, onClose, onProfileSaved }) {
     }
 
     carregarPerfil();
+  }, [usuario]);
+
+  useEffect(() => {
+    async function carregarStatusStrava() {
+      try {
+        setStatusStrava(await obterStatusStrava());
+      } catch (error) {
+        console.error("Erro ao verificar Strava:", error);
+        setStatusStrava({ conectado: false });
+        setMensagemStrava("Não foi possível verificar a conexão com o Strava.");
+      }
+    }
+
+    carregarStatusStrava();
   }, [usuario]);
 
   async function enviarFoto(event) {
@@ -150,37 +184,35 @@ function Profile({ usuario, onClose, onProfileSaved }) {
   }
 
   async function conectarStrava() {
-    const user = auth.currentUser;
-
-    if (!user) {
-      setMensagem("Faça login primeiro.");
-      return;
-    }
-
     try {
-      setConectandoStrava(true);
-      setMensagem("");
-
-      const token = await user.getIdToken();
-
-      const resposta = await fetch("/api/strava/connect", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      const dados = await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(dados.error || "Erro ao conectar com o Strava.");
-      }
-
-      // Leva o usuário para a página de autorização do Strava
-      window.location.href = dados.url;
-
+      setAcaoStrava("conectando");
+      setMensagemStrava("");
+      await iniciarConexaoStrava(); // sai do app e vai para o Strava
     } catch (error) {
       console.error("Erro ao conectar Strava:", error);
-      setMensagem(error.message || "Não foi possível conectar com o Strava.");
-      setConectandoStrava(false);
+      setMensagemStrava(error.message || "Não foi possível conectar com o Strava.");
+      setAcaoStrava("");
+    }
+  }
+
+  async function desconectar() {
+    const confirmou = window.confirm(
+      "Desconectar o Strava? Suas corridas do Strava deixam de aparecer no RunTracker. " +
+      "Os treinos registrados no app não são apagados."
+    );
+    if (!confirmou) return;
+
+    try {
+      setAcaoStrava("desconectando");
+      setMensagemStrava("");
+      await desconectarStrava();
+      setStatusStrava({ conectado: false });
+      setMensagemStrava("Strava desconectado.");
+    } catch (error) {
+      console.error("Erro ao desconectar Strava:", error);
+      setMensagemStrava(error.message || "Não foi possível desconectar o Strava.");
+    } finally {
+      setAcaoStrava("");
     }
   }
 
@@ -258,16 +290,56 @@ function Profile({ usuario, onClose, onProfileSaved }) {
 
       </form>
 
-      <button
-        type="button"
-        onClick={conectarStrava}
-        disabled={conectandoStrava}
-      >
-        <Activity size={18} />
-        {conectandoStrava ? "CONECTANDO..." : "CONECTAR STRAVA"}
-      </button>
-
       {mensagem && <p>{mensagem}</p>}
+
+      <section className="strava-section">
+
+        <h3>Strava</h3>
+
+        {statusStrava === null ? (
+          <p className="strava-status">Verificando conexão...</p>
+
+        ) : statusStrava.conectado ? (
+          <>
+            <p className="strava-status strava-status-conectado">
+              <CircleCheck size={18} />
+              {statusStrava.atletaNome
+                ? `Conectado como ${statusStrava.atletaNome}`
+                : "Strava conectado"}
+            </p>
+
+            <button
+              type="button"
+              className="strava-button strava-button-secundario"
+              onClick={desconectar}
+              disabled={acaoStrava !== ""}
+            >
+              <Unplug size={18} />
+              {acaoStrava === "desconectando" ? "DESCONECTANDO..." : "DESCONECTAR STRAVA"}
+            </button>
+          </>
+
+        ) : (
+          <>
+            <p className="strava-status">
+              Conecte sua conta para importar suas corridas automaticamente.
+            </p>
+
+            <button
+              type="button"
+              className="strava-button"
+              onClick={conectarStrava}
+              disabled={acaoStrava !== ""}
+            >
+              <Activity size={18} />
+              {acaoStrava === "conectando" ? "CONECTANDO..." : "CONECTAR STRAVA"}
+            </button>
+          </>
+        )}
+
+        {mensagemStrava && <p className="strava-mensagem">{mensagemStrava}</p>}
+
+      </section>
 
     </div>
   );

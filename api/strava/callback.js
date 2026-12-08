@@ -51,7 +51,9 @@ export default async function handler(req, res) {
       refreshToken: dados.refresh_token,
       expiresAt: dados.expires_at,
       athleteId: dados.athlete?.id ?? null,
+      atletaNome: [dados.athlete?.firstname, dados.athlete?.lastname].filter(Boolean).join(" ") || null,
       scope: String(scope),
+      conectadoEm: Date.now(),
       updatedAt: Date.now(),
     });
 

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
 import { auth, db } from "../services/firebase";
+import { buscarAtividadesStrava } from "../services/strava";
 
 import {
   ResponsiveContainer,
@@ -25,6 +26,36 @@ import {
 function DashboardStats() {
   const [treinos, setTreinos] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [corridasStrava, setCorridasStrava] = useState([]);
+
+  // Corridas do Strava (se a conta estiver conectada)
+  useEffect(() => {
+    let ativo = true;
+
+    buscarAtividadesStrava()
+      .then((resposta) => {
+        if (!ativo || !resposta.conectado) return;
+
+        setCorridasStrava(
+          resposta.atividades.map((a) => ({
+            id: `strava-${a.id}`,
+            origem: "strava",
+            distancia: a.distanciaKm,
+            tempoSegundos: a.tempoSegundos,
+            paceSegundos: a.paceSegundosPorKm,
+            momento: Date.parse(a.data) || 0
+          }))
+        );
+      })
+      .catch((erro) => {
+        // Sem Strava, a análise continua só com os treinos do app
+        console.error("Erro ao carregar corridas do Strava:", erro);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   useEffect(() => {
     const usuario = auth.currentUser;
@@ -92,13 +123,25 @@ function DashboardStats() {
     return <p>Carregando análise de desempenho...</p>;
   }
 
-  const distanciaTotal = treinos.reduce(
+  // Treinos do app + corridas do Strava, numa lista só
+  const todosTreinos = [
+    ...treinos.map((treino) => ({
+      ...treino,
+      origem: "manual",
+      momento: treino.criadoEm?.toMillis?.() || 0
+    })),
+    ...corridasStrava
+  ];
+
+  const emOrdemDeData = (a, b) => a.momento - b.momento;
+
+  const distanciaTotal = todosTreinos.reduce(
     (total, treino) =>
       total + Number(treino.distancia || 0),
     0
   );
 
-  const tempoTotal = treinos.reduce(
+  const tempoTotal = todosTreinos.reduce(
     (total, treino) =>
       total + Number(treino.tempoSegundos || 0),
     0
@@ -108,40 +151,46 @@ function DashboardStats() {
     ? Math.round(tempoTotal / distanciaTotal)
     : 0;
 
-  const provas5k = [...treinos]
-    .filter(treino =>
-      Number(treino.distancia) === 5 &&
-      Number(treino.tempoSegundos) > 0
-    )
-    .sort((a, b) => {
-      const dataA = a.criadoEm?.toMillis?.() || 0;
-      const dataB = b.criadoEm?.toMillis?.() || 0;
-      return dataA - dataB;
-    });
+  // Resultados de 5 km:
+  // - treinos do app: distância exatamente 5 km
+  // - Strava: corridas entre 4,95 e 5,20 km (o GPS raramente marca 5,00),
+  //   com o tempo ajustado proporcionalmente para 5,00 km
+  const provas5k = todosTreinos
+    .map((treino) => {
+      const km = Number(treino.distancia);
+      const segundos = Number(treino.tempoSegundos);
+
+      if (!(segundos > 0)) return null;
+
+      if (treino.origem === "strava") {
+        if (km < 4.95 || km > 5.2) return null;
+        return { ...treino, tempo5k: Math.round(segundos * 5 / km) };
+      }
+
+      return km === 5 ? { ...treino, tempo5k: segundos } : null;
+    })
+    .filter(Boolean)
+    .sort(emOrdemDeData);
 
   const melhor5k = provas5k.length
-    ? Math.min(...provas5k.map(t => Number(t.tempoSegundos)))
+    ? Math.min(...provas5k.map(t => t.tempo5k))
     : null;
 
   const primeiro5k = provas5k.length
-    ? Number(provas5k[0].tempoSegundos)
+    ? provas5k[0].tempo5k
     : null;
 
   const ultimo5k = provas5k.length
-    ? Number(provas5k[provas5k.length - 1].tempoSegundos)
+    ? provas5k[provas5k.length - 1].tempo5k
     : null;
 
   const evolucao5k = provas5k.length >= 2
     ? ((primeiro5k - ultimo5k) / primeiro5k) * 100
     : null;
 
-  const dadosPace = [...treinos]
-    .filter(t => Number.isFinite(Number(t.paceSegundos)))
-    .sort((a, b) => {
-      const dataA = a.criadoEm?.toMillis?.() || 0;
-      const dataB = b.criadoEm?.toMillis?.() || 0;
-      return dataA - dataB;
-    })
+  const dadosPace = todosTreinos
+    .filter(t => Number(t.paceSegundos) > 0)
+    .sort(emOrdemDeData)
     .map((treino, index) => ({
       treino: `Treino ${index + 1}`,
       pace: Number(treino.paceSegundos)
@@ -149,7 +198,7 @@ function DashboardStats() {
 
   const dados5k = provas5k.map((treino, index) => ({
     resultado: `Resultado ${index + 1}`,
-    tempo: Number(treino.tempoSegundos)
+    tempo: treino.tempo5k
   }));
 
   return (
@@ -182,7 +231,7 @@ function DashboardStats() {
         <div className="stat-card">
           <Activity color="#ff7518" />
           <p>Treinos registrados</p>
-          <h3>{treinos.length}</h3>
+          <h3>{todosTreinos.length}</h3>
         </div>
 
       </div>
@@ -261,7 +310,7 @@ function DashboardStats() {
 
         {dados5k.length === 0 ? (
           <p>
-            Registre uma atividade de exatamente 5 km
+            Registre uma atividade de 5 km (no app ou no Strava)
             para começar a comparação.
           </p>
         ) : (
