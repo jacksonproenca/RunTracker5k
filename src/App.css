@@ -2577,3 +2577,64 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   color: var(--rt-muted);
   font-size: 13px;
 }
+
+/* ===== Enviar treino ao relógio ===== */
+.send-watch-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(161, 174, 190, 0.3);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--rt-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.send-watch-button:hover:not(:disabled) {
+  border-color: var(--rt-orange);
+  color: var(--rt-orange-light);
+}
+
+.send-watch-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.send-watch-message {
+  display: block;
+  margin-top: 6px;
+  color: var(--rt-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.intervals-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.intervals-form input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid rgba(161, 174, 190, 0.22);
+  border-radius: 11px;
+  background: #111922;
+  color: var(--rt-text);
+  font-size: 15px;
+  outline: none;
+}
+
+.intervals-form input:focus {
+  border-color: var(--rt-orange);
+}

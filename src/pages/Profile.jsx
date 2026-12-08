@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { updateProfile } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { UserRound, Camera, Save, Activity, CircleCheck, Unplug } from "lucide-react";
+import { UserRound, Camera, Save, Activity, CircleCheck, Unplug, Watch } from "lucide-react";
 import { auth, db } from "../services/firebase";
 import {
   obterStatusStrava,
@@ -12,6 +12,11 @@ import {
   tempoParaSegundos
 } from "../services/strava";
 import { useCorridasStrava } from "../services/useCorridasStrava";
+import {
+  obterStatusIntervals,
+  conectarIntervals,
+  desconectarIntervals
+} from "../services/intervals";
 
 const CLOUD_NAME = "jzoq0r9b";
 const UPLOAD_PRESET = "runtracker_profiles";
@@ -80,6 +85,54 @@ function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
 
     carregarStatusStrava();
   }, [usuario]);
+
+  // Relógio: ligação com o Intervals.icu (que manda os treinos ao Zepp)
+  const [statusIntervals, setStatusIntervals] = useState(null);
+  const [chaveIntervals, setChaveIntervals] = useState("");
+  const [acaoIntervals, setAcaoIntervals] = useState("");
+  const [mensagemIntervals, setMensagemIntervals] = useState("");
+
+  useEffect(() => {
+    obterStatusIntervals()
+      .then(setStatusIntervals)
+      .catch((error) => {
+        console.error("Erro ao verificar Intervals.icu:", error);
+        setStatusIntervals({ conectado: false });
+      });
+  }, [usuario]);
+
+  async function ligarIntervals(e) {
+    e.preventDefault();
+
+    try {
+      setAcaoIntervals("conectando");
+      setMensagemIntervals("");
+      const resultado = await conectarIntervals(chaveIntervals);
+      setStatusIntervals(resultado);
+      setChaveIntervals("");
+      setMensagemIntervals("Intervals.icu conectado! Agora use \"Enviar ao relógio\" no plano.");
+    } catch (error) {
+      setMensagemIntervals(error.message || "Não foi possível conectar o Intervals.icu.");
+    } finally {
+      setAcaoIntervals("");
+    }
+  }
+
+  async function desligarIntervals() {
+    if (!window.confirm("Desconectar o Intervals.icu? Os treinos já enviados continuam lá.")) return;
+
+    try {
+      setAcaoIntervals("desconectando");
+      setMensagemIntervals("");
+      await desconectarIntervals();
+      setStatusIntervals({ conectado: false });
+      setMensagemIntervals("Intervals.icu desconectado.");
+    } catch (error) {
+      setMensagemIntervals(error.message || "Não foi possível desconectar.");
+    } finally {
+      setAcaoIntervals("");
+    }
+  }
 
   async function enviarFoto(event) {
     const arquivo = event.target.files?.[0];
@@ -351,6 +404,65 @@ function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
         )}
 
         {mensagemStrava && <p className="strava-mensagem">{mensagemStrava}</p>}
+
+      </section>
+
+      <section className="strava-section">
+
+        <h3>Relógio (Zepp)</h3>
+
+        {statusIntervals === null ? (
+          <p className="strava-status">Verificando conexão...</p>
+
+        ) : statusIntervals.conectado ? (
+          <>
+            <p className="strava-status strava-status-conectado">
+              <CircleCheck size={18} />
+              {statusIntervals.atletaNome
+                ? `Intervals.icu conectado (${statusIntervals.atletaNome})`
+                : "Intervals.icu conectado"}
+            </p>
+
+            <button
+              type="button"
+              className="strava-button strava-button-secundario"
+              onClick={desligarIntervals}
+              disabled={acaoIntervals !== ""}
+            >
+              <Unplug size={18} />
+              {acaoIntervals === "desconectando" ? "DESCONECTANDO..." : "DESCONECTAR INTERVALS.ICU"}
+            </button>
+          </>
+
+        ) : (
+          <form className="intervals-form" onSubmit={ligarIntervals}>
+            <p className="strava-status">
+              Os treinos do plano vão para o relógio pelo Intervals.icu,
+              ligado ao Zepp. Cole aqui a chave de API do Intervals.icu
+              (Settings → Developer Settings → API Key).
+            </p>
+
+            <input
+              type="password"
+              value={chaveIntervals}
+              onChange={(e) => setChaveIntervals(e.target.value)}
+              placeholder="Chave de API do Intervals.icu"
+              autoComplete="off"
+              required
+            />
+
+            <button
+              type="submit"
+              className="strava-button"
+              disabled={acaoIntervals !== "" || !chaveIntervals.trim()}
+            >
+              <Watch size={18} />
+              {acaoIntervals === "conectando" ? "CONECTANDO..." : "CONECTAR INTERVALS.ICU"}
+            </button>
+          </form>
+        )}
+
+        {mensagemIntervals && <p className="strava-mensagem">{mensagemIntervals}</p>}
 
       </section>
 

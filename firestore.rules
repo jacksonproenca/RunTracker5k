@@ -15,7 +15,7 @@ service cloud.firestore {
       }
     }
 
-    // stravaTokens, stravaOAuthStates e stravaCorridas não aparecem aqui:
+    // stravaTokens, stravaOAuthStates, stravaCorridas e intervalsContas não aparecem aqui:
     // ficam bloqueadas para o navegador. Só o servidor (Firebase Admin) acessa.
   }
 }

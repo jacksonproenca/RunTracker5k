@@ -2,6 +2,10 @@
 import { useEffect, useState } from "react";
 import { auth, db } from "../services/firebase";
 import { useCorridasStrava } from "../services/useCorridasStrava";
+import {
+  enviarTreinoIntervals,
+  montarTreinoIntervals
+} from "../services/intervals";
 
 import {
   collection,
@@ -16,7 +20,8 @@ import {
   Zap,
   Gauge,
   Route,
-  Target
+  Target,
+  Watch
 } from "lucide-react";
 
 const plano = [
@@ -359,6 +364,43 @@ function TrainingPlan() {
 const [salvando, setSalvando] = useState(null);
   const [inicioPlano, setInicioPlano] = useState("");
   const { corridas } = useCorridasStrava();
+  const [enviandoRelogio, setEnviandoRelogio] = useState(null);
+  const [avisosRelogio, setAvisosRelogio] = useState({});
+
+  // Envia o treino ao Intervals.icu, que repassa ao Zepp e ao relógio
+  async function enviarAoRelogio(treino, index) {
+    const id = `semana-${semanaAtual}-treino-${index + 1}`;
+    const avisar = (texto) =>
+      setAvisosRelogio((atuais) => ({ ...atuais, [id]: texto }));
+
+    const data = dataDoTreino(textoParaData(inicioPlano), semanaAtual, treino.dia);
+    if (!data) {
+      avisar("Escolha a data de início do plano para saber o dia deste treino.");
+      return;
+    }
+
+    try {
+      setEnviandoRelogio(id);
+      avisar("");
+
+      await enviarTreinoIntervals({
+        id: `s${semanaAtual}-t${index + 1}`,
+        data: dataParaTexto(data),
+        nome: `${treino.tipo}: ${treino.titulo}`,
+        descricao: montarTreinoIntervals(semanaAtual, index)
+      });
+
+      avisar(
+        `Enviado para ${data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}. ` +
+        "Chega ao relógio na próxima sincronização do Zepp."
+      );
+    } catch (erro) {
+      console.error("Erro ao enviar ao relógio:", erro);
+      avisar(erro.message || "Não foi possível enviar o treino.");
+    } finally {
+      setEnviandoRelogio(null);
+    }
+  }
 
   // Data de início do plano, salva no perfil do usuário
   useEffect(() => {
@@ -653,6 +695,28 @@ const progressoSemana = Math.round(
           ? "✓ Treino concluído"
           : "Marcar como concluído"}
     </button>
+  );
+})()}
+
+            {(() => {
+  const id = `semana-${semanaAtual}-treino-${index + 1}`;
+
+  return (
+    <>
+      <button
+        type="button"
+        className="send-watch-button"
+        onClick={() => enviarAoRelogio(treino, index)}
+        disabled={enviandoRelogio === id}
+      >
+        <Watch size={16} />
+        {enviandoRelogio === id ? "Enviando..." : "Enviar ao relógio"}
+      </button>
+
+      {avisosRelogio[id] && (
+        <small className="send-watch-message">{avisosRelogio[id]}</small>
+      )}
+    </>
   );
 })()}
           </article>
