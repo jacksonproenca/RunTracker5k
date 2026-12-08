@@ -7,6 +7,7 @@ import { auth, db } from "./services/firebase";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
+import { garantirPerfilGoogle } from "./services/loginGoogle";
 import WorkoutHistory from "./pages/WorkoutHistory";
 import TrainingCalendar from "./pages/TrainingCalendar";
 import TrainingPlan from "./pages/TrainingPlan";
@@ -64,6 +65,11 @@ function App() {
   // Meta dos 5 km salva no perfil
   async function carregarMeta(uid) {
     try {
+      // Primeiro acesso pelo Google: cria o perfil antes de ler a meta
+      if (auth.currentUser?.uid === uid) {
+        await garantirPerfilGoogle(auth.currentUser);
+      }
+
       const resultado = await getDoc(doc(db, "users", uid));
       setMeta(resultado.exists() ? resultado.data().meta || "" : "");
     } catch (erro) {

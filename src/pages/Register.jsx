@@ -11,6 +11,8 @@ import {
 } from "firebase/firestore";
 import { Eye, EyeOff } from "lucide-react";
 import { auth, db } from "../services/firebase";
+import { entrarComGoogle, mensagemErroGoogle } from "../services/loginGoogle";
+import GoogleButton from "../components/GoogleButton";
 
 function Register() {
   const [nome, setNome] = useState("");
@@ -63,6 +65,20 @@ function Register() {
       } else {
         setErro("Não foi possível criar sua conta. Tente novamente.");
       }
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function cadastrarGoogle() {
+    setErro("");
+
+    try {
+      setCarregando(true);
+      await entrarComGoogle();
+    } catch (error) {
+      console.error(error);
+      setErro(mensagemErroGoogle(error));
     } finally {
       setCarregando(false);
     }
@@ -129,6 +145,17 @@ function Register() {
           </button>
 
         </form>
+
+        <div className="auth-divider">
+          <span>ou</span>
+        </div>
+
+        <GoogleButton
+          onClick={cadastrarGoogle}
+          disabled={carregando}
+        >
+          Cadastrar com Google
+        </GoogleButton>
 
         <p className="auth-footer">
           Sua jornada começa aqui!
