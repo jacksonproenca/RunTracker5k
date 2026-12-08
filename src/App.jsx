@@ -6,7 +6,6 @@ import { auth } from "./services/firebase";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
-import Training from "./pages/Training";
 import WorkoutHistory from "./pages/WorkoutHistory";
 import DashboardStats from "./pages/DashboardStats";
 import TrainingCalendar from "./pages/TrainingCalendar";
@@ -266,17 +265,6 @@ function App() {
             </div>
 
             <TrainingCalendar />
-
-          </section>
-
-          <section className="dashboard-section">
-
-            <div className="section-heading">
-              <Dumbbell size={20} />
-              <h2>Registrar atividade</h2>
-            </div>
-
-            <Training />
 
           </section>
 

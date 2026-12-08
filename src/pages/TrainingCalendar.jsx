@@ -1,38 +1,11 @@
 
-import { useEffect, useState } from "react";
-import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
-import { auth, db } from "../services/firebase";
+import { useState } from "react";
+import { useCorridasStrava } from "../services/useCorridasStrava";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 
 function TrainingCalendar() {
-    const [treinos, setTreinos] = useState([]);
+    const { corridas: treinos } = useCorridasStrava();
     const [mesAtual, setMesAtual] = useState(new Date());
-
-    useEffect(() => {
-        const usuario = auth.currentUser;
-        if (!usuario) return;
-
-        const treinosRef = collection(
-            db,
-            "users",
-            usuario.uid,
-            "treinos"
-        );
-
-        const consulta = query(
-            treinosRef,
-            orderBy("criadoEm", "desc")
-        );
-
-        return onSnapshot(consulta, (snapshot) => {
-            setTreinos(
-                snapshot.docs.map((doc) => ({
-                    id: doc.id,
-                    ...doc.data(),
-                }))
-            );
-        });
-    }, []);
 
     const ano = mesAtual.getFullYear();
     const mes = mesAtual.getMonth();
@@ -49,7 +22,7 @@ function TrainingCalendar() {
     const treinosPorDia = {};
 
     treinos.forEach((treino) => {
-        const data = treino.criadoEm?.toDate?.();
+        const data = treino.data;
         if (!data) return;
 
         const chave = [
@@ -59,7 +32,7 @@ function TrainingCalendar() {
         ].join("-");
 
         treinosPorDia[chave] =
-            (treinosPorDia[chave] || 0) + Number(treino.distancia || 0);
+            (treinosPorDia[chave] || 0) + Number(treino.distanciaKm || 0);
     });
 
     const dias = Array.from(
@@ -76,7 +49,7 @@ function TrainingCalendar() {
 
     const distanciaSemana = treinos
         .filter((treino) => {
-            const data = treino.criadoEm?.toDate?.();
+            const data = treino.data;
             if (!data) return false;
 
             const hoje = new Date();
@@ -86,7 +59,7 @@ function TrainingCalendar() {
 
             return data >= inicioSemana && data <= hoje;
         })
-        .reduce((total, treino) => total + Number(treino.distancia || 0), 0);
+        .reduce((total, treino) => total + Number(treino.distanciaKm || 0), 0);
 
     return (
         <section className="calendar-card">

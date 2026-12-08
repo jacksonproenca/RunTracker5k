@@ -1,8 +1,5 @@
 
-import { useEffect, useState } from "react";
-import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
-import { auth, db } from "../services/firebase";
-import { buscarAtividadesStrava } from "../services/strava";
+import { useCorridasStrava } from "../services/useCorridasStrava";
 
 import {
   ResponsiveContainer,
@@ -24,78 +21,7 @@ import {
 } from "lucide-react";
 
 function DashboardStats() {
-  const [treinos, setTreinos] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [corridasStrava, setCorridasStrava] = useState([]);
-
-  // Corridas do Strava (se a conta estiver conectada)
-  useEffect(() => {
-    let ativo = true;
-
-    buscarAtividadesStrava()
-      .then((resposta) => {
-        if (!ativo || !resposta.conectado) return;
-
-        setCorridasStrava(
-          resposta.atividades.map((a) => ({
-            id: `strava-${a.id}`,
-            origem: "strava",
-            distancia: a.distanciaKm,
-            tempoSegundos: a.tempoSegundos,
-            paceSegundos: a.paceSegundosPorKm,
-            momento: Date.parse(a.data) || 0
-          }))
-        );
-      })
-      .catch((erro) => {
-        // Sem Strava, a análise continua só com os treinos do app
-        console.error("Erro ao carregar corridas do Strava:", erro);
-      });
-
-    return () => {
-      ativo = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const usuario = auth.currentUser;
-
-    if (!usuario) {
-      setCarregando(false);
-      return;
-    }
-
-    const treinosRef = collection(
-      db,
-      "users",
-      usuario.uid,
-      "treinos"
-    );
-
-    const consulta = query(
-      treinosRef,
-      orderBy("criadoEm", "desc")
-    );
-
-    const cancelar = onSnapshot(
-      consulta,
-      (snapshot) => {
-        const lista = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-
-        setTreinos(lista);
-        setCarregando(false);
-      },
-      (erro) => {
-        console.error("Erro ao carregar estatísticas:", erro);
-        setCarregando(false);
-      }
-    );
-
-    return () => cancelar();
-  }, []);
+  const { carregando, conectado, corridas, erro } = useCorridasStrava();
 
   const formatarPace = (segundos) => {
     if (!Number.isFinite(segundos) || segundos <= 0) {
@@ -123,15 +49,27 @@ function DashboardStats() {
     return <p>Carregando análise de desempenho...</p>;
   }
 
-  // Treinos do app + corridas do Strava, numa lista só
-  const todosTreinos = [
-    ...treinos.map((treino) => ({
-      ...treino,
-      origem: "manual",
-      momento: treino.criadoEm?.toMillis?.() || 0
-    })),
-    ...corridasStrava
-  ];
+  if (erro) {
+    return <p className="history-error">{erro}</p>;
+  }
+
+  if (!conectado) {
+    return (
+      <p>
+        Conecte o Strava em Meu perfil para ver a análise
+        do seu desempenho.
+      </p>
+    );
+  }
+
+  // Da mais antiga para a mais recente (para os gráficos)
+  const todosTreinos = [...corridas]
+    .map((corrida) => ({
+      ...corrida,
+      distancia: corrida.distanciaKm,
+      momento: corrida.data?.getTime() || 0
+    }))
+    .reverse();
 
   const emOrdemDeData = (a, b) => a.momento - b.momento;
 
@@ -151,25 +89,18 @@ function DashboardStats() {
     ? Math.round(tempoTotal / distanciaTotal)
     : 0;
 
-  // Resultados de 5 km:
-  // - treinos do app: distância exatamente 5 km
-  // - Strava: corridas entre 4,95 e 5,20 km (o GPS raramente marca 5,00),
-  //   com o tempo ajustado proporcionalmente para 5,00 km
+  // Resultados de 5 km: o GPS raramente marca 5,00 km, então valem as
+  // corridas entre 4,95 e 5,20 km, com o tempo ajustado para 5,00 km
   const provas5k = todosTreinos
-    .map((treino) => {
-      const km = Number(treino.distancia);
-      const segundos = Number(treino.tempoSegundos);
-
-      if (!(segundos > 0)) return null;
-
-      if (treino.origem === "strava") {
-        if (km < 4.95 || km > 5.2) return null;
-        return { ...treino, tempo5k: Math.round(segundos * 5 / km) };
-      }
-
-      return km === 5 ? { ...treino, tempo5k: segundos } : null;
-    })
-    .filter(Boolean)
+    .filter((treino) =>
+      treino.distancia >= 4.95 &&
+      treino.distancia <= 5.2 &&
+      treino.tempoSegundos > 0
+    )
+    .map((treino) => ({
+      ...treino,
+      tempo5k: Math.round(treino.tempoSegundos * 5 / treino.distancia)
+    }))
     .sort(emOrdemDeData);
 
   const melhor5k = provas5k.length
@@ -230,7 +161,7 @@ function DashboardStats() {
 
         <div className="stat-card">
           <Activity color="#ff7518" />
-          <p>Treinos registrados</p>
+          <p>Corridas no Strava</p>
           <h3>{todosTreinos.length}</h3>
         </div>
 
@@ -253,7 +184,7 @@ function DashboardStats() {
 
             <strong>
               {evolucao5k === null
-                ? "Registre 2 resultados"
+                ? "Corra 5 km 2 vezes"
                 : `${evolucao5k > 0 ? "+" : ""}${evolucao5k.toFixed(1)}%`}
             </strong>
           </div>
@@ -266,7 +197,7 @@ function DashboardStats() {
         <h2>Evolução do pace</h2>
 
         {dadosPace.length === 0 ? (
-          <p>Registre treinos com pace para visualizar a evolução.</p>
+          <p>Suas corridas do Strava vão aparecer aqui.</p>
         ) : (
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={dadosPace}>
@@ -310,7 +241,7 @@ function DashboardStats() {
 
         {dados5k.length === 0 ? (
           <p>
-            Registre uma atividade de 5 km (no app ou no Strava)
+            Corra 5 km com o Strava ligado
             para começar a comparação.
           </p>
         ) : (
