@@ -12,6 +12,7 @@ import TrainingCalendar from "./pages/TrainingCalendar";
 import TrainingPlan from "./pages/TrainingPlan";
 import Profile from "./pages/Profile";
 import GoalCard from "./components/GoalCard";
+import InstallButton from "./components/InstallButton";
 
 // Os gráficos (biblioteca recharts) são carregados só quando aparecem na tela,
 // deixando a abertura do app mais rápida
@@ -146,6 +147,8 @@ function App() {
         </div>
 
         <div className="header-actions">
+
+          <InstallButton />
 
           <button
             className="profile-button"

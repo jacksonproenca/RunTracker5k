@@ -2638,3 +2638,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .intervals-form input:focus {
   border-color: var(--rt-orange);
 }
+
+/* ===== App instalável ===== */
+.install-button {
+  border-color: rgba(255, 120, 31, 0.55);
+  color: var(--rt-orange-light);
+}
