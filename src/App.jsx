@@ -1,20 +1,24 @@
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 
-import { auth } from "./services/firebase";
+import { auth, db } from "./services/firebase";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import WorkoutHistory from "./pages/WorkoutHistory";
-import DashboardStats from "./pages/DashboardStats";
 import TrainingCalendar from "./pages/TrainingCalendar";
 import TrainingPlan from "./pages/TrainingPlan";
 import Profile from "./pages/Profile";
+import GoalCard from "./components/GoalCard";
+
+// Os gráficos (biblioteca recharts) são carregados só quando aparecem na tela,
+// deixando a abertura do app mais rápida
+const DashboardStats = lazy(() => import("./pages/DashboardStats"));
 
 import {
   Activity,
-  Target,
   LogOut,
   CalendarDays,
   Dumbbell,
@@ -54,6 +58,17 @@ function App() {
 
   // Abre o perfil uma vez, logo após voltar do Strava, para mostrar o resultado
   const abrirPerfilAoEntrar = useRef(Boolean(RETORNO_STRAVA_INICIAL));
+  const [meta, setMeta] = useState("");
+
+  // Meta dos 5 km salva no perfil
+  async function carregarMeta(uid) {
+    try {
+      const resultado = await getDoc(doc(db, "users", uid));
+      setMeta(resultado.exists() ? resultado.data().meta || "" : "");
+    } catch (erro) {
+      console.error("Erro ao carregar a meta:", erro);
+    }
+  }
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -61,6 +76,8 @@ function App() {
       setFotoPerfil(user?.photoURL || "");
       setMostrarPerfil(Boolean(user) && abrirPerfilAoEntrar.current);
       if (user) abrirPerfilAoEntrar.current = false;
+      if (user) carregarMeta(user.uid);
+      else setMeta("");
       setCarregando(false);
     });
 
@@ -78,6 +95,7 @@ function App() {
     await auth.currentUser.reload();
 
     setFotoPerfil(auth.currentUser.photoURL || "");
+    await carregarMeta(auth.currentUser.uid);
   }
 
   if (carregando) {
@@ -187,25 +205,7 @@ function App() {
 
           </div>
 
-          <section className="goal-card">
-
-            <div className="goal-label">
-              <Target size={18} />
-              META PRINCIPAL
-            </div>
-
-            <h2>19:59</h2>
-
-            <span className="goal-distance">
-              5 KM • SUB-20
-            </span>
-
-            <div className="goal-footer">
-              <span>Pace objetivo</span>
-              <strong>3:59 /km</strong>
-            </div>
-
-          </section>
+          <GoalCard meta={meta} />
 
           <section className="training-days-card">
 
@@ -242,7 +242,9 @@ function App() {
               <h2>Minha evolução</h2>
             </div>
 
-            <DashboardStats />
+            <Suspense fallback={<p>Carregando análise de desempenho...</p>}>
+              <DashboardStats />
+            </Suspense>
 
           </section>
 

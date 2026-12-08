@@ -1,7 +1,82 @@
 import { obterUidDoUsuario } from "../_lib/autenticacao.js";
 import { referenciaTokens, obterTokensValidos } from "../_lib/stravaTokens.js";
+import { dbAdmin } from "../_lib/firebaseAdmin.js";
+import {
+  TIPOS_CORRIDA,
+  ErroStrava,
+  referenciaCorridas,
+  stravaGet,
+  resumoDaAtividade,
+  detalhesDaAtividade,
+} from "../_lib/stravaCorridas.js";
 
-const TIPOS_CORRIDA = ["Run", "TrailRun", "VirtualRun"];
+const INTERVALO_SINCRONIZACAO_MS = 10 * 60 * 1000;   // busca novidades no máximo a cada 10 min
+const INTERVALO_COM_PENDENTES_MS = 2 * 60 * 1000;    // ...ou a cada 2 min enquanto importa detalhes
+const MARGEM_REIMPORTACAO_S = 7 * 24 * 60 * 60;       // relê a última semana (corridas enviadas com atraso)
+const POR_PAGINA = 200;
+const MAX_PAGINAS = 15;                               // até 3.000 atividades na primeira importação
+const DETALHES_POR_SINCRONIZACAO = 15;
+const DISTANCIA_MINIMA_5K = 4.9;
+
+// Busca atividades novas no Strava e grava as corridas no Firestore
+async function importarNovas(ref, corridasRef, tokens) {
+  const depois = Math.max(0, (tokens.sincronizadoAte || 0) - MARGEM_REIMPORTACAO_S);
+  let maisRecente = tokens.sincronizadoAte || 0;
+
+  for (let pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
+    const lista = await stravaGet(
+      `/athlete/activities?after=${depois}&per_page=${POR_PAGINA}&page=${pagina}`,
+      tokens.accessToken
+    );
+
+    const corridas = lista.filter((a) => TIPOS_CORRIDA.includes(a.sport_type || a.type));
+
+    if (corridas.length) {
+      const lote = dbAdmin.batch();
+      for (const a of corridas) {
+        // merge: não apaga os detalhes já importados
+        lote.set(corridasRef.doc(String(a.id)), resumoDaAtividade(a), { merge: true });
+      }
+      await lote.commit();
+    }
+
+    for (const a of lista) {
+      const inicio = Math.floor((Date.parse(a.start_date) || 0) / 1000);
+      if (inicio > maisRecente) maisRecente = inicio;
+    }
+
+    if (lista.length < POR_PAGINA) break;
+  }
+
+  await ref.update({ sincronizadoAte: maisRecente });
+}
+
+// Busca os detalhes (melhor 5 km, parciais) das corridas de 5 km ou mais que ainda não têm
+async function importarDetalhes(corridasRef, corridas, accessToken) {
+  const pendentes = corridas
+    .filter((c) => !c.detalhado && c.distanciaKm >= DISTANCIA_MINIMA_5K)
+    .sort((a, b) => b.inicioUtc - a.inicioUtc)
+    .slice(0, DETALHES_POR_SINCRONIZACAO);
+
+  // 5 de cada vez, para não demorar nem estourar o limite do Strava
+  for (let i = 0; i < pendentes.length; i += 5) {
+    const grupo = pendentes.slice(i, i + 5);
+
+    await Promise.all(
+      grupo.map(async (corrida) => {
+        const detalhe = await stravaGet(`/activities/${corrida.id}`, accessToken);
+        const dados = detalhesDaAtividade(detalhe);
+        await corridasRef.doc(String(corrida.id)).set(dados, { merge: true });
+        Object.assign(corrida, dados);
+      })
+    );
+  }
+}
+
+async function lerCorridas(corridasRef) {
+  const snap = await corridasRef.get();
+  return snap.docs.map((d) => d.data());
+}
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -14,7 +89,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { conectado, tokens } = await obterTokensValidos(referenciaTokens(uid));
+    const ref = referenciaTokens(uid);
+    const { conectado, tokens } = await obterTokensValidos(ref);
 
     if (!conectado) {
       return res.status(200).json({ conectado: false, atividades: [] });
@@ -27,50 +103,50 @@ export default async function handler(req, res) {
       });
     }
 
-    const pagina = Math.max(1, parseInt(req.query.pagina, 10) || 1);
-    const resposta = await fetch(
-      `https://www.strava.com/api/v3/athlete/activities?per_page=50&page=${pagina}`,
-      { headers: { Authorization: `Bearer ${tokens.accessToken}` } }
+    const corridasRef = referenciaCorridas(uid);
+    let corridas = await lerCorridas(corridasRef);
+    let aviso = "";
+
+    const temPendentes = corridas.some(
+      (c) => !c.detalhado && c.distanciaKm >= DISTANCIA_MINIMA_5K
     );
+    const intervalo = temPendentes ? INTERVALO_COM_PENDENTES_MS : INTERVALO_SINCRONIZACAO_MS;
+    const precisaSincronizar =
+      !tokens.ultimaSincronizacao || Date.now() - tokens.ultimaSincronizacao > intervalo;
 
-    if (resposta.status === 401) {
-      return res.status(401).json({
-        error: "O Strava recusou o acesso. Conecte novamente.",
-        reconectar: true,
-      });
+    if (precisaSincronizar) {
+      try {
+        await importarNovas(ref, corridasRef, tokens);
+        corridas = await lerCorridas(corridasRef);
+        await importarDetalhes(corridasRef, corridas, tokens.accessToken);
+      } catch (err) {
+        if (err instanceof ErroStrava && err.status === 401) {
+          return res.status(401).json({ error: err.message, reconectar: true });
+        }
+        // Outros erros: mostra o que já foi importado e avisa
+        console.error("Erro ao sincronizar com o Strava:", err);
+        aviso = err instanceof ErroStrava
+          ? err.message
+          : "Não foi possível buscar novidades no Strava agora.";
+      }
+
+      await ref.update({ ultimaSincronizacao: Date.now() });
     }
 
-    if (resposta.status === 429) {
-      return res.status(429).json({
-        error: "Limite de consultas do Strava atingido. Tente novamente em alguns minutos.",
-      });
-    }
+    // As parciais ficam de fora da lista (vêm em /api/strava/activity)
+    const atividades = corridas
+      .map((corrida) => {
+        const resumo = { ...corrida };
+        delete resumo.parciais;
+        return resumo;
+      })
+      .sort((a, b) => b.inicioUtc - a.inicioUtc);
 
-    if (!resposta.ok) {
-      console.error("Erro do Strava:", await resposta.text());
-      return res.status(502).json({ error: "Erro ao buscar atividades no Strava." });
-    }
+    const pendentes = atividades.filter(
+      (c) => !c.detalhado && c.distanciaKm >= DISTANCIA_MINIMA_5K
+    ).length;
 
-    const lista = await resposta.json();
-
-    const atividades = lista
-      .filter((a) => TIPOS_CORRIDA.includes(a.sport_type || a.type))
-      .map((a) => {
-        const distanciaKm = a.distance / 1000;
-        return {
-          id: a.id,
-          nome: a.name,
-          data: a.start_date_local,
-          tipo: a.sport_type || a.type,
-          distanciaKm: Number(distanciaKm.toFixed(2)),
-          tempoSegundos: a.moving_time,
-          paceSegundosPorKm: distanciaKm > 0 ? Math.round(a.moving_time / distanciaKm) : null,
-          elevacaoM: a.total_elevation_gain,
-          fcMedia: a.average_heartrate ?? null,
-        };
-      });
-
-    return res.status(200).json({ conectado: true, pagina, atividades });
+    return res.status(200).json({ conectado: true, atividades, pendentes, aviso });
   } catch (err) {
     console.error("Erro em /api/strava/activities:", err);
     return res.status(500).json({ error: "Erro interno ao buscar atividades." });

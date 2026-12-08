@@ -1,11 +1,13 @@
 
 import { useEffect, useState } from "react";
 import { auth, db } from "../services/firebase";
+import { useCorridasStrava } from "../services/useCorridasStrava";
 
 import {
   collection,
   onSnapshot,
   doc,
+  getDoc,
   setDoc,
   serverTimestamp
 } from "firebase/firestore";
@@ -300,10 +302,96 @@ const plano = [
   }
 ];
 
+const DIA_DA_SEMANA = {
+  "Domingo": 0,
+  "Segunda-feira": 1,
+  "Terça-feira": 2,
+  "Quarta-feira": 3,
+  "Quinta-feira": 4,
+  "Sexta-feira": 5,
+  "Sábado": 6
+};
+
+// "2026-12-08" -> data local (meia-noite)
+function textoParaData(texto) {
+  const [ano, mes, dia] = String(texto || "").split("-").map(Number);
+  if (!ano || !mes || !dia) return null;
+  return new Date(ano, mes - 1, dia);
+}
+
+// data -> "2026-12-08"
+function dataParaTexto(data) {
+  return [
+    data.getFullYear(),
+    String(data.getMonth() + 1).padStart(2, "0"),
+    String(data.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+// Data em que o treino cai: o dia da semana certo dentro dos 7 dias
+// da semana do plano, contando a partir da data de início
+function dataDoTreino(inicio, semana, nomeDoDia) {
+  const alvo = DIA_DA_SEMANA[nomeDoDia];
+  if (!inicio || alvo === undefined) return null;
+
+  for (let deslocamento = 0; deslocamento < 7; deslocamento++) {
+    const data = new Date(inicio);
+    data.setDate(inicio.getDate() + (semana - 1) * 7 + deslocamento);
+    if (data.getDay() === alvo) return data;
+  }
+
+  return null;
+}
+
+function semanaDeHoje(inicio) {
+  if (!inicio) return 1;
+
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const dias = Math.floor((hoje - inicio) / (24 * 60 * 60 * 1000));
+
+  return Math.min(plano.length, Math.max(1, Math.floor(dias / 7) + 1));
+}
+
 function TrainingPlan() {
   const [semanaAtual, setSemanaAtual] = useState(1);
   const [concluidos, setConcluidos] = useState({});
 const [salvando, setSalvando] = useState(null);
+  const [inicioPlano, setInicioPlano] = useState("");
+  const { corridas } = useCorridasStrava();
+
+  // Data de início do plano, salva no perfil do usuário
+  useEffect(() => {
+    const usuario = auth.currentUser;
+    if (!usuario) return;
+
+    getDoc(doc(db, "users", usuario.uid))
+      .then((resultado) => {
+        const inicio = resultado.exists() ? resultado.data().inicioPlano || "" : "";
+        setInicioPlano(inicio);
+        setSemanaAtual(semanaDeHoje(textoParaData(inicio)));
+      })
+      .catch((erro) => console.error("Erro ao carregar início do plano:", erro));
+  }, []);
+
+  async function salvarInicioPlano(texto) {
+    const usuario = auth.currentUser;
+    if (!usuario) return;
+
+    setInicioPlano(texto);
+    setSemanaAtual(semanaDeHoje(textoParaData(texto)));
+
+    try {
+      await setDoc(
+        doc(db, "users", usuario.uid),
+        { inicioPlano: texto },
+        { merge: true }
+      );
+    } catch (erro) {
+      console.error("Erro ao salvar início do plano:", erro);
+      alert("Não foi possível salvar a data de início do plano.");
+    }
+  }
 
 useEffect(() => {
   const usuario = auth.currentUser;
@@ -376,12 +464,46 @@ const alternarConclusao = async (treino, index) => {
   const semana = plano.find(
     item => item.semana === semanaAtual
   );
-  const totalConcluidos = Object.values(concluidos)
-  .filter(Boolean).length;
+
+  // Corridas do Strava agrupadas por dia ("2026-12-08": [...])
+  const corridasPorDia = {};
+  corridas.forEach((corrida) => {
+    if (!corrida.data) return;
+    const chave = dataParaTexto(corrida.data);
+    (corridasPorDia[chave] = corridasPorDia[chave] || []).push(corrida);
+  });
+
+  const inicio = textoParaData(inicioPlano);
+
+  // Situação de cada treino: concluído à mão ou feito no Strava no dia certo
+  function situacaoDoTreino(numeroSemana, treino, index) {
+    const id = `semana-${numeroSemana}-treino-${index + 1}`;
+    const data = dataDoTreino(inicio, numeroSemana, treino.dia);
+    const corridasDoDia = data ? corridasPorDia[dataParaTexto(data)] || [] : [];
+    const distanciaStrava = corridasDoDia.reduce(
+      (total, corrida) => total + (corrida.distanciaKm || 0),
+      0
+    );
+
+    return {
+      id,
+      data,
+      feitoNoStrava: corridasDoDia.length > 0,
+      distanciaStrava,
+      concluido: Boolean(concluidos[id]) || corridasDoDia.length > 0
+    };
+  }
+
+  const totalConcluidos = plano.reduce(
+    (total, item) =>
+      total + item.treinos.filter(
+        (treino, index) => situacaoDoTreino(item.semana, treino, index).concluido
+      ).length,
+    0
+  );
 
 const concluidosSemana = semana.treinos.filter(
-  (_, index) =>
-    concluidos[`semana-${semanaAtual}-treino-${index + 1}`]
+  (treino, index) => situacaoDoTreino(semanaAtual, treino, index).concluido
 ).length;
 
 const progressoGeral = Math.round(
@@ -407,6 +529,21 @@ const progressoSemana = Math.round(
           <p>3 treinos por semana • Terça, quinta e domingo</p>
         </div>
         <Target size={30} />
+      </div>
+
+      <div className="plan-start">
+        <label htmlFor="inicio-plano">Início do plano</label>
+        <input
+          id="inicio-plano"
+          type="date"
+          value={inicioPlano}
+          onChange={(e) => salvarInicioPlano(e.target.value)}
+        />
+        <small>
+          {inicioPlano
+            ? "Corridas do Strava nos dias do plano marcam o treino como concluído."
+            : "Escolha a data de início para o Strava marcar seus treinos sozinho."}
+        </small>
       </div>
 
       <div className="plan-week-selector">
@@ -468,7 +605,15 @@ const progressoSemana = Math.round(
               <div className="plan-icon">
                 {icones[treino.icone]}
               </div>
-              <span>{treino.dia}</span>
+              <span>
+                {treino.dia}
+                {(() => {
+                  const data = dataDoTreino(inicio, semanaAtual, treino.dia);
+                  return data
+                    ? ` • ${data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`
+                    : "";
+                })()}
+              </span>
             </div>
 
             <span className="plan-type">{treino.tipo}</span>
@@ -481,8 +626,20 @@ const progressoSemana = Math.round(
               ))}
             </ul>
             {(() => {
-  const id = `semana-${semanaAtual}-treino-${index + 1}`;
-  const concluido = !!concluidos[id];
+  const { id, concluido, feitoNoStrava, distanciaStrava } =
+    situacaoDoTreino(semanaAtual, treino, index);
+
+  if (feitoNoStrava) {
+    return (
+      <button
+        className="complete-workout-button completed strava-done"
+        disabled
+        title="Concluído automaticamente por uma corrida do Strava neste dia"
+      >
+        ✓ Feito no Strava • {distanciaStrava.toFixed(1).replace(".", ",")} km
+      </button>
+    );
+  }
 
   return (
     <button

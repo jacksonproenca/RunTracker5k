@@ -3,7 +3,7 @@ import { buscarAtividadesStrava } from "./strava";
 
 // O Strava manda o horário local da corrida com um "Z" no final.
 // Aqui ele vira uma data com o mesmo dia e hora em que a corrida aconteceu.
-function dataLocalDaCorrida(texto) {
+export function dataLocalDaCorrida(texto) {
   const d = new Date(texto);
   if (Number.isNaN(d.getTime())) return null;
 
@@ -17,12 +17,18 @@ function dataLocalDaCorrida(texto) {
   );
 }
 
+export function prepararCorrida(a) {
+  return { ...a, data: dataLocalDaCorrida(a.dataLocal) };
+}
+
 // Corridas do Strava, prontas para as telas, da mais recente para a mais antiga
 export function useCorridasStrava() {
   const [estado, setEstado] = useState({
     carregando: true,
     conectado: false,
     corridas: [],
+    pendentes: 0,
+    aviso: "",
     erro: ""
   });
 
@@ -34,21 +40,15 @@ export function useCorridasStrava() {
         if (!ativo) return;
 
         const corridas = (resposta.atividades || [])
-          .map((a) => ({
-            id: a.id,
-            nome: a.nome,
-            tipo: a.tipo,
-            data: dataLocalDaCorrida(a.data),
-            distanciaKm: a.distanciaKm,
-            tempoSegundos: a.tempoSegundos,
-            paceSegundos: a.paceSegundosPorKm
-          }))
+          .map(prepararCorrida)
           .sort((a, b) => (b.data?.getTime() || 0) - (a.data?.getTime() || 0));
 
         setEstado({
           carregando: false,
           conectado: Boolean(resposta.conectado),
           corridas,
+          pendentes: resposta.pendentes || 0,
+          aviso: resposta.aviso || "",
           erro: ""
         });
       })
@@ -60,6 +60,8 @@ export function useCorridasStrava() {
           carregando: false,
           conectado: false,
           corridas: [],
+          pendentes: 0,
+          aviso: "",
           erro: erro.message || "Não foi possível carregar as corridas do Strava."
         });
       });

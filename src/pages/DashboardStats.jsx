@@ -1,5 +1,11 @@
 
 import { useCorridasStrava } from "../services/useCorridasStrava";
+import { calcularResultados5k } from "../services/strava";
+
+const PONTOS_NO_GRAFICO = 30;
+
+const dataCurta = (data) =>
+  data ? data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "";
 
 import {
   ResponsiveContainer,
@@ -21,7 +27,7 @@ import {
 } from "lucide-react";
 
 function DashboardStats() {
-  const { carregando, conectado, corridas, erro } = useCorridasStrava();
+  const { carregando, conectado, corridas, erro, pendentes } = useCorridasStrava();
 
   const formatarPace = (segundos) => {
     if (!Number.isFinite(segundos) || segundos <= 0) {
@@ -89,19 +95,8 @@ function DashboardStats() {
     ? Math.round(tempoTotal / distanciaTotal)
     : 0;
 
-  // Resultados de 5 km: o GPS raramente marca 5,00 km, então valem as
-  // corridas entre 4,95 e 5,20 km, com o tempo ajustado para 5,00 km
-  const provas5k = todosTreinos
-    .filter((treino) =>
-      treino.distancia >= 4.95 &&
-      treino.distancia <= 5.2 &&
-      treino.tempoSegundos > 0
-    )
-    .map((treino) => ({
-      ...treino,
-      tempo5k: Math.round(treino.tempoSegundos * 5 / treino.distancia)
-    }))
-    .sort(emOrdemDeData);
+  // Melhor trecho de 5 km de cada corrida (calculado pelo Strava)
+  const provas5k = calcularResultados5k(corridas);
 
   const melhor5k = provas5k.length
     ? Math.min(...provas5k.map(t => t.tempo5k))
@@ -119,18 +114,22 @@ function DashboardStats() {
     ? ((primeiro5k - ultimo5k) / primeiro5k) * 100
     : null;
 
+  // Gráficos: só as corridas mais recentes, para continuarem legíveis
   const dadosPace = todosTreinos
     .filter(t => Number(t.paceSegundos) > 0)
     .sort(emOrdemDeData)
-    .map((treino, index) => ({
-      treino: `Treino ${index + 1}`,
+    .slice(-PONTOS_NO_GRAFICO)
+    .map((treino) => ({
+      treino: dataCurta(treino.data),
       pace: Number(treino.paceSegundos)
     }));
 
-  const dados5k = provas5k.map((treino, index) => ({
-    resultado: `Resultado ${index + 1}`,
-    tempo: treino.tempo5k
-  }));
+  const dados5k = provas5k
+    .slice(-PONTOS_NO_GRAFICO)
+    .map((treino) => ({
+      resultado: dataCurta(treino.data),
+      tempo: treino.tempo5k
+    }));
 
   return (
     <section className="dashboard-stats">
@@ -138,6 +137,13 @@ function DashboardStats() {
       <h2 className="analysis-main-title">
         Análise de desempenho
       </h2>
+
+      {pendentes > 0 && (
+        <p className="analysis-note">
+          Importando os detalhes de {pendentes} corridas do Strava.
+          Os recordes ficam mais precisos a cada visita.
+        </p>
+      )}
 
       <div className="stats-grid">
 

@@ -1,5 +1,7 @@
 import { obterUidDoUsuario } from "../_lib/autenticacao.js";
 import { referenciaTokens, obterTokensValidos } from "../_lib/stravaTokens.js";
+import { dbAdmin } from "../_lib/firebaseAdmin.js";
+import { referenciaUsuarioCorridas } from "../_lib/stravaCorridas.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -32,8 +34,9 @@ export default async function handler(req, res) {
       }
     }
 
-    // Apaga os tokens mesmo se o Strava não responder
+    // Apaga os tokens e as corridas importadas, mesmo se o Strava não responder
     await ref.delete();
+    await dbAdmin.recursiveDelete(referenciaUsuarioCorridas(uid));
 
     return res.status(200).json({ conectado: false });
   } catch (err) {

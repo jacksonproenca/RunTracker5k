@@ -6,8 +6,12 @@ import { auth, db } from "../services/firebase";
 import {
   obterStatusStrava,
   iniciarConexaoStrava,
-  desconectarStrava
+  desconectarStrava,
+  formatarTempo,
+  melhorTempo5k,
+  tempoParaSegundos
 } from "../services/strava";
+import { useCorridasStrava } from "../services/useCorridasStrava";
 
 const CLOUD_NAME = "jzoq0r9b";
 const UPLOAD_PRESET = "runtracker_profiles";
@@ -25,7 +29,8 @@ function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
   const [nome, setNome] = useState(usuario.displayName || "");
   const [foto, setFoto] = useState("");
   const [meta, setMeta] = useState("19:59");
-  const [melhorTempo, setMelhorTempo] = useState("");
+  const { carregando: carregandoCorridas, corridas } = useCorridasStrava();
+  const melhor5k = melhorTempo5k(corridas);
   const [carregando, setCarregando] = useState(true);
   const [mensagem, setMensagem] = useState("");
 
@@ -48,7 +53,6 @@ function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
           setNome(dados.nome || usuario.displayName || "");
           setFoto(dados.foto || usuario.photoURL || "");
           setMeta(dados.meta || "19:59");
-          setMelhorTempo(dados.melhorTempo || "");
         } else {
           setFoto(usuario.photoURL || "");
         }
@@ -142,6 +146,11 @@ function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
       return;
     }
 
+    if (!tempoParaSegundos(meta)) {
+      setMensagem("Escreva a meta no formato minutos:segundos, por exemplo 19:59.");
+      return;
+    }
+
     try {
       setCarregando(true);
       setMensagem("");
@@ -156,8 +165,7 @@ function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
         {
           nome,
           foto,
-          meta,
-          melhorTempo
+          meta: meta.trim()
         },
         { merge: true }
       );
@@ -276,11 +284,16 @@ function Profile({ usuario, onClose, onProfileSaved, retornoStrava }) {
           placeholder="Ex.: 19:59"
         />
 
-        <label>Melhor tempo nos 5 km</label>
+        <label>Melhor tempo nos 5 km (pelo Strava)</label>
         <input
-          value={melhorTempo}
-          onChange={(e) => setMelhorTempo(e.target.value)}
-          placeholder="Ex.: 23:01"
+          value={
+            carregandoCorridas
+              ? "Carregando..."
+              : melhor5k
+                ? formatarTempo(melhor5k)
+                : "Ainda sem corrida de 5 km no Strava"
+          }
+          disabled
         />
 
         <button type="submit" disabled={carregando}>

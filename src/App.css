@@ -2412,3 +2412,168 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   color: var(--rt-orange-light);
   font-size: 14px;
 }
+
+/* ===== Meta com o melhor tempo do Strava ===== */
+.goal-footer.goal-progress {
+  max-width: 340px;
+  margin-top: 12px;
+  gap: 12px;
+}
+
+.goal-footer.goal-progress strong {
+  font-size: 14px;
+  text-align: right;
+}
+
+/* ===== Histórico: abrir detalhes da corrida ===== */
+.history-item-toggle {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-item-toggle .history-date svg:last-child {
+  margin-left: 4px;
+  color: var(--rt-orange-light);
+}
+
+.history-more-button {
+  padding: 13px;
+  border: 1px solid rgba(255, 120, 31, 0.45);
+  border-radius: 11px;
+  background: rgba(255, 120, 31, 0.08);
+  color: var(--rt-orange-light);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.history-more-button:hover {
+  background: rgba(255, 120, 31, 0.16);
+}
+
+.run-details {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rt-border);
+}
+
+.run-details-message {
+  margin: 14px 0 0;
+  color: var(--rt-muted);
+  font-size: 14px;
+}
+
+.run-details-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.run-details-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 5px;
+  border-radius: 10px;
+  background: #17212b;
+  text-align: center;
+}
+
+.run-details-grid svg {
+  color: #ff7518;
+}
+
+.run-details-grid small {
+  color: var(--rt-muted);
+  font-size: 11px;
+}
+
+.run-details-grid strong {
+  color: var(--rt-text);
+  font-size: 13px;
+}
+
+.run-splits {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.run-splits th {
+  padding: 8px 6px;
+  color: var(--rt-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid var(--rt-border);
+}
+
+.run-splits td {
+  padding: 7px 6px;
+  color: var(--rt-text);
+  border-bottom: 1px solid rgba(161, 174, 190, 0.07);
+}
+
+.run-splits tr.run-split-best td {
+  color: var(--rt-orange-light);
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .run-details-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ===== Plano: data de início e treinos feitos no Strava ===== */
+.plan-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0 18px;
+}
+
+.plan-start label {
+  color: var(--rt-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.plan-start input {
+  padding: 8px 10px;
+  border: 1px solid rgba(161, 174, 190, 0.22);
+  border-radius: 9px;
+  background: #111922;
+  color: var(--rt-text);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.plan-start small {
+  flex-basis: 100%;
+  color: var(--rt-muted);
+  font-size: 12px;
+}
+
+.complete-workout-button.strava-done:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* ===== Evolução ===== */
+.analysis-note {
+  margin: -6px 0 16px;
+  color: var(--rt-muted);
+  font-size: 13px;
+}
