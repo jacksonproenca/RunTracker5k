@@ -5,6 +5,7 @@ import {
   referenciaCorridas,
   stravaGet,
   detalhesDaAtividade,
+  precisaDetalhes,
 } from "../_lib/stravaCorridas.js";
 
 // Detalhes de uma corrida: busca no Strava na primeira vez e guarda
@@ -33,7 +34,7 @@ export default async function handler(req, res) {
     }
 
     const corrida = snap.data();
-    if (corrida.detalhado && Array.isArray(corrida.parciais)) {
+    if (!precisaDetalhes(corrida) && Array.isArray(corrida.parciais)) {
       return res.status(200).json({ corrida });
     }
 

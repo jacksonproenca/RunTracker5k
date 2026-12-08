@@ -8,6 +8,7 @@ import {
   stravaGet,
   resumoDaAtividade,
   detalhesDaAtividade,
+  precisaDetalhes,
 } from "../_lib/stravaCorridas.js";
 import { garantirAssinatura } from "../_lib/stravaWebhook.js";
 
@@ -57,7 +58,7 @@ async function importarNovas(ref, corridasRef, tokens) {
 // Busca os detalhes (melhor 5 km, parciais) das corridas de 5 km ou mais que ainda não têm
 async function importarDetalhes(corridasRef, corridas, accessToken) {
   const pendentes = corridas
-    .filter((c) => !c.detalhado && c.distanciaKm >= DISTANCIA_MINIMA_5K)
+    .filter((c) => precisaDetalhes(c) && c.distanciaKm >= DISTANCIA_MINIMA_5K)
     .sort((a, b) => b.inicioUtc - a.inicioUtc)
     .slice(0, DETALHES_POR_SINCRONIZACAO);
 
@@ -111,7 +112,7 @@ export default async function handler(req, res) {
     let aviso = "";
 
     const temPendentes = corridas.some(
-      (c) => !c.detalhado && c.distanciaKm >= DISTANCIA_MINIMA_5K
+      (c) => precisaDetalhes(c) && c.distanciaKm >= DISTANCIA_MINIMA_5K
     );
     const intervalo = temPendentes ? INTERVALO_COM_PENDENTES_MS : INTERVALO_SINCRONIZACAO_MS;
     const precisaSincronizar =
@@ -149,7 +150,7 @@ export default async function handler(req, res) {
       .sort((a, b) => b.inicioUtc - a.inicioUtc);
 
     const pendentes = atividades.filter(
-      (c) => !c.detalhado && c.distanciaKm >= DISTANCIA_MINIMA_5K
+      (c) => precisaDetalhes(c) && c.distanciaKm >= DISTANCIA_MINIMA_5K
     ).length;
 
     return res.status(200).json({ conectado: true, atividades, pendentes, aviso });

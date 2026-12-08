@@ -62,8 +62,19 @@ export function resumoDaAtividade(a) {
   };
 }
 
+// Versão do formato dos detalhes. Subir este número faz o servidor buscar
+// os detalhes de novo (ex.: a v1 não lia os recordes por causa de "5K" x "5k").
+export const VERSAO_DETALHES = 2;
+
+export function precisaDetalhes(corrida) {
+  return (corrida.detalhesVersao || 0) < VERSAO_DETALHES;
+}
+
+// A Strava chama os recordes de "1K", "5K", "10K"... (com K maiúsculo)
 function melhorEsforco(detalhe, nome) {
-  const esforco = (detalhe.best_efforts || []).find((e) => e.name === nome);
+  const esforco = (detalhe.best_efforts || []).find(
+    (e) => String(e.name || "").toLowerCase() === nome.toLowerCase()
+  );
   return esforco ? esforco.elapsed_time : null;
 }
 
@@ -83,6 +94,7 @@ export function detalhesDaAtividade(d) {
 
   return {
     detalhado: true,
+    detalhesVersao: VERSAO_DETALHES,
     melhor1kSegundos: melhorEsforco(d, "1k"),
     melhor5kSegundos: melhorEsforco(d, "5k"),
     cadencia: d.average_cadence ? Math.round(d.average_cadence * 2) : null,
