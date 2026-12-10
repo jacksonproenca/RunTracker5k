@@ -56,7 +56,7 @@ Além do histórico, o app traz um **plano de treino de 8 semanas** e pode envia
 - Botão de instalação dentro do app.
 
 ### 🔐 Conta
-- Cadastro e login com Firebase Authentication.
+- Cadastro e login com e-mail e senha ou com a conta Google (Firebase Authentication).
 - Perfil com foto, meta e conexões (Strava e relógio).
 
 ## 🛠️ Tecnologias
