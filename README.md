@@ -4,6 +4,9 @@
 
 **Acompanhe sua evolução nos 5 km com as corridas do Strava, um plano de treino de 8 semanas e envio dos treinos ao relógio.**
 
+[![Acessar o app](https://img.shields.io/badge/Acessar-runtracker5k-ff7a1a?style=for-the-badge)](https://runtracker5k.vercel.app)
+
+[![CI](https://github.com/jacksonproenca/RunTracker5k/actions/workflows/ci.yml/badge.svg)](https://github.com/jacksonproenca/RunTracker5k/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-ffca28?logo=firebase&logoColor=black)
@@ -20,6 +23,14 @@
 O **RunTracker 5K** é um aplicativo web para quem treina para baixar o tempo nos 5 km. Ele se conecta à conta do **Strava**, traz as corridas automaticamente, calcula o melhor tempo de 5 km e mostra quanto falta para a meta (por padrão, **19:59**, ou seja, abaixo de 20 minutos).
 
 Além do histórico, o app traz um **plano de treino de 8 semanas** e pode enviar cada treino para o **relógio (Zepp/Amazfit)** por meio do Intervals.icu. Funciona como aplicativo instalável (PWA) no celular.
+
+## 📸 Demonstração
+
+![Painel com a meta dos 5 km](docs/painel.png)
+
+![Evolução com recorde, pace médio e gráfico](docs/evolucao.png)
+
+<sub>Telas com dados de exemplo.</sub>
 
 ## 🚀 Funcionalidades
 
@@ -145,11 +156,12 @@ O `npm run dev` abre só a interface. As rotas de `/api` (Strava e Intervals.icu
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Gera a versão de produção em `dist/` |
 | `npm run preview` | Visualiza a versão de produção |
+| `npm test` | Roda os testes (Vitest), sem precisar de internet |
 | `npm run lint` | Verifica o código com ESLint |
 
 ## 👨‍💻 Autor
 
-Desenvolvido por **Jackson Almeida** como projeto prático com React, Firebase e integrações com APIs externas.
+Desenvolvido por **Jackson Proenca** como projeto prático com React, Firebase e integrações com APIs externas.
 
 [![GitHub](https://img.shields.io/badge/GitHub-jacksonproenca-181717?logo=github)](https://github.com/jacksonproenca)
 
