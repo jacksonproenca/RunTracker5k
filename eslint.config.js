@@ -18,4 +18,9 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // As funções da Vercel rodam no Node, não no navegador
+    files: ['api/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])
